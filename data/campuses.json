@@ -1,0 +1,67 @@
+{
+  "C-52604": {
+    "pin": "362520",
+    "source": "https://diu.gov.in/public-utility/government-polytechnic-diu/"
+  },
+  "C-46385": {
+    "name": "Raj Kumar Goel Institute of Technology (RKGIT)",
+    "applicationName": "Raj Kumar Goel Institute of Technology",
+    "alias": "RKGIT",
+    "searchTerms": "Rajkumar Goel",
+    "pin": "201017",
+    "source": "https://rkgit.edu.in/contactus/"
+  },
+  "C-71757": {
+    "name": "Rajkumar Goel Institute of Technology (RKGIT BBA)",
+    "alias": "RKGIT BBA",
+    "pin": "201017",
+    "source": "https://www.bbarkgit.co.in/contact.html"
+  },
+  "C-46391": {
+    "name": "Raj Kumar Goel Institute of Technology & Management (RKGITM)",
+    "alias": "RKGITM",
+    "pin": "201003",
+    "source": "https://www.rkgitm.ac.in/contact/"
+  },
+  "S-19970": {
+    "name": "RKGIT College of Pharmacy",
+    "alias": "RKGIT Pharmacy",
+    "pin": "201003",
+    "source": "https://www.pharmacy.rkgit.edu.in/contact"
+  },
+  "C-46112": {
+    "alias": "ABES",
+    "pin": "201009",
+    "source": "https://www.abes.ac.in/"
+  },
+  "C-46141": {
+    "alias": "ABESIT",
+    "pin": "201009",
+    "source": "https://www.abesit.in/library/contact/"
+  },
+  "C-46109": {
+    "alias": "AKGEC",
+    "pin": "201009",
+    "source": "https://www.akgec.ac.in/wp-content/uploads/2026/02/AKGEC-Mandatory-Disclosure-_2026-27.pdf#page=3"
+  },
+  "C-46111": {
+    "alias": "KIET",
+    "pin": "201206",
+    "source": "https://www.kiet.edu/contact-us/"
+  },
+  "C-46125": {
+    "alias": "IMSEC",
+    "pin": "201015",
+    "source": "https://imsec.ac.in/about/contact-us"
+  },
+  "U-0306": {
+    "alias": "IIT Bombay",
+    "pin": "400076",
+    "source": "https://www.cse.iitb.ac.in/reach-us"
+  },
+  "U-0456": {
+    "alias": "IIT Madras",
+    "pin": "600036",
+    "source": "https://www.ee.iitm.ac.in/contact/"
+  }
+}

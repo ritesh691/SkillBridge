@@ -1,0 +1,1312 @@
+/* Opportunity dashboard */
+.layoutSwitch {
+  background: #fff;
+  border: 1px solid #cad9d2;
+  color: var(--purple);
+  font-size: 13px;
+  padding: 8px 14px;
+  min-height: 40px;
+}
+.layoutSwitch:hover {
+  background: var(--soft);
+  border-color: var(--purple);
+}
+body:not(.dashboardMode) .dashboardTop {
+  margin-bottom: 14px;
+}
+body:not(.dashboardMode) .dashboardTop h1 {
+  font-size: clamp(21px, 3vw, 29px);
+  letter-spacing: -0.03em;
+}
+body:not(.dashboardMode) .dashboardTop .layoutSwitch {
+  background: var(--purple);
+  border-color: transparent;
+  color: white;
+  min-height: 42px;
+}
+body:not(.dashboardMode) .dashboardTop .layoutSwitch:hover {
+  background: #0b433d;
+}
+body:not(.dashboardMode) .dashboardTop .layoutSwitch svg {
+  display: block;
+}
+@media (max-width: 360px) {
+  body:not(.dashboardMode) .dashboardTop .layoutSwitch {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+}
+.dashboardMode {
+  --ink: #16243f;
+  --muted: #56657c;
+  --line: #dde4ee;
+  --soft: #eaf0ff;
+  --purple: #3058d9;
+  --green: #14674d;
+  --serif: Jakarta, Arial, sans-serif;
+  --shadow: 0 3px 9px #13294d07;
+  background: #f4f7fc;
+}
+.dashboardMode .brand {
+  font-family: Georgia, serif;
+}
+.dashboardMode .primary:hover {
+  background-color: #2444b8;
+  color: #fff;
+}
+.dashboardMode .soft:hover {
+  background-color: #dbe5ff;
+}
+.dashboardMode .link {
+  color: var(--purple);
+}
+.dashboardMode .heading,
+.dashboardMode .skillHero {
+  background: #192e56;
+}
+.dashboardMode .viewSwitch {
+  display: none;
+}
+.dashboardMode .layoutSwitch {
+  border-color: var(--line);
+  color: #33456a;
+}
+.dashboardMode main:has(.jobSearch) {
+  padding-top: 26px;
+}
+.dashboardTop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.dashboardTop h1 {
+  font-weight: 800;
+  font-size: clamp(25px, 2.5vw, 34px);
+  letter-spacing: -0.045em;
+}
+.dashboardMode .jobSearch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px 12px;
+  margin-bottom: 20px;
+}
+.dashboardMode .filterBar {
+  display: contents;
+}
+.dashboardMode .exploreShortcuts {
+  grid-row: 1;
+  grid-column: 1/-1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.dashboardMode .exploreShortcuts button {
+  --tint: #e3ecff;
+  --wash: #eff5ff;
+  --pos: left;
+  --accent: #345bdd;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--tint);
+  background: linear-gradient(114deg, #fff 0%, var(--wash) 72%);
+  border-radius: 16px;
+  padding: 20px 22px;
+  display: flex;
+  justify-content: start;
+  text-align: left;
+  gap: 15px;
+  white-space: normal;
+  color: var(--ink);
+  align-self: stretch;
+  box-shadow: var(--shadow);
+  transition:
+    transform 0.16s,
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+.dashboardMode .exploreShortcuts button[data-id='job'] {
+  --accent: #8545c4;
+  --wash: #f7f1ff;
+  --pos: center;
+  --tint: #f2e9ff;
+}
+.dashboardMode .exploreShortcuts button[data-id='remote'] {
+  --accent: #0a826c;
+  --wash: #eafaf6;
+  --pos: right;
+  --tint: #dcf6ef;
+}
+.dashboardMode .exploreShortcuts button[data-id='direct'] {
+  --accent: #965d0b;
+  --wash: #fff8e9;
+  --tint: #fff2cd;
+}
+
+.dashboardMode .exploreShortcuts button:not([data-id='direct']):after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: 4px;
+  bottom: 0;
+  width: min(47%, 158px);
+  aspect-ratio: 1.5;
+  background: url(/dashboard-art.svg) var(--pos) center/300% 100% no-repeat;
+  transition: transform 0.25s;
+}
+.dashboardMode .exploreShortcuts button:not([data-id='direct']) > svg {
+  display: none;
+}
+.dashboardMode .exploreShortcuts button:not([data-id='direct']) .statIcon {
+  display: none;
+}
+.dashboardMode .exploreShortcuts .statText {
+  z-index: 1;
+}
+.dashboardMode .exploreShortcuts button:hover,
+.dashboardMode .exploreShortcuts button[aria-pressed='true'] {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px #1a335413;
+}
+.dashboardMode .exploreShortcuts button[aria-pressed='true'] {
+  background: var(--tint);
+}
+.dashboardMode .exploreShortcuts button:hover:after {
+  transform: translateY(-3px) rotate(-3deg);
+}
+.statIcon {
+  height: 50px;
+  width: 50px;
+  flex: none;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: var(--accent);
+}
+.dashboardMode [aria-pressed='true'] .statIcon {
+  background: var(--accent);
+  color: #fff;
+}
+.dashboardMode .statIcon svg {
+  width: 25px;
+  height: 25px;
+  display: block;
+}
+.dashboardMode .exploreShortcuts button > svg {
+  margin-left: auto;
+  align-self: flex-start;
+  color: var(--accent);
+  width: 18px;
+  height: 18px;
+}
+.statText {
+  display: grid;
+  gap: 7px;
+  color: #384b69;
+  font-size: 14px;
+}
+.dashboardMode .exploreShortcuts button .statText small {
+  background: none;
+  color: var(--ink);
+  padding: 0;
+  display: block;
+  font-weight: 800;
+  font-size: 32px;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.dashboardMode .search {
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.dashboardMode .search:focus-within {
+  border-color: #6481df;
+  box-shadow: 0 0 0 3px #3054cf15;
+}
+.dashboardMode .search label {
+  padding-inline: 10px;
+}
+.dashboardMode .search label + label {
+  border-color: var(--line);
+}
+.dashboardMode .search input::placeholder {
+  color: #596780;
+}
+.dashboardMode .filterToggle {
+  color: #2d4267;
+  border-color: #cdd7e6;
+  min-height: 46px;
+}
+.dashboardMode .filterToggle[aria-expanded='true'] {
+  color: white;
+  border-color: var(--purple);
+}
+.dashboardMode .filterToggle:hover {
+  background: #e9efff;
+  color: var(--purple);
+}
+.dashboardMode .board #count {
+  font:
+    800 22px/1.3 Jakarta,
+    Arial,
+    sans-serif;
+}
+.dashboardMode .board .feedNote {
+  color: var(--muted);
+}
+.dashboardMode .sort {
+  color: #41516b;
+}
+.opportunityTable {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  text-align: left;
+  color: #374962;
+}
+.opportunityTable :is(td, th) {
+  padding: 14px 12px;
+  overflow-wrap: anywhere;
+}
+.opportunityTable :is(td, th):first-child {
+  padding-left: 20px;
+}
+.opportunityTable thead {
+  color: #415477;
+  background: #eaf0f9;
+  font-size: 12px;
+}
+.opportunityTable thead th:first-child {
+  width: 37%;
+}
+.opportunityTable thead th:nth-child(2) {
+  width: 15%;
+}
+.opportunityTable thead th:nth-child(3) {
+  width: 22%;
+}
+.opportunityTable thead th:last-child {
+  width: 103px;
+  text-align: center;
+}
+.opportunityTable tbody :is(th, td) {
+  border-top: 1px solid #e7ebf2;
+}
+.opportunityTable tbody tr {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.opportunityTable tbody tr:hover,
+.opportunityTable tbody tr:focus-within {
+  background: #f3f7ff;
+}
+.tableRole,
+.rowActions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.tableRole .logo {
+  font:
+    800 15px Jakarta,
+    Arial,
+    sans-serif;
+  width: 41px;
+  height: 41px;
+  border-radius: 11px;
+}
+.tableRole > div {
+  min-width: 0;
+}
+.tableTitle {
+  text-align: left;
+  white-space: normal;
+  max-width: 100%;
+  padding: 0;
+  color: var(--ink);
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  border-radius: 4px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.tableTitle:hover {
+  background: none;
+  color: var(--purple);
+}
+.tableRole div > span {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.tablePlace small {
+  margin-top: 2px;
+}
+.opportunityTable .roleType {
+  font-size: 12px;
+  display: inline-block;
+  background: #ebefff;
+  color: #3b53a6;
+}
+.opportunityTable .internship {
+  background: #e0f6ee;
+  color: #106550;
+}
+.tableTiming .score {
+  white-space: normal;
+  padding: 5px 7px;
+  font-size: 12px;
+}
+.rowActions {
+  gap: 3px;
+  justify-content: center;
+}
+.rowActions button {
+  position: relative;
+  color: #536889;
+  width: 36px;
+  height: 36px;
+}
+.rowActions button:hover,
+.rowActions button.marked {
+  background: #e0e9ff;
+  color: var(--purple);
+}
+.rowActions svg {
+  width: 18px;
+  height: 18px;
+}
+.dashboardMode dialog:has(.jobName) {
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(620px, 100vw);
+  border: none;
+  border-radius: 18px 0 0 18px;
+  padding: 0 26px 0;
+}
+.dashboardMode dialog:has(.jobName) .modalHead {
+  background: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 20px 0;
+}
+.dashboardMode dialog .modalHead h2 {
+  font-size: 21px;
+}
+.dashboardMode dialog::backdrop {
+  background: #101e3f61;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dashboardMode dialog[open]:has(.jobName) {
+    animation: slidePanel 0.22s ease-out;
+  }
+}
+@keyframes slidePanel {
+  from {
+    transform: translateX(48px);
+    opacity: 0.5;
+  }
+}
+@media (min-width: 1001px) {
+  .dashboardMode {
+    --rail: 236px;
+    padding-left: var(--rail);
+  }
+  .dashboardMode header {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--rail);
+    border: none;
+    background: linear-gradient(165deg, #14294f, #101f3b);
+    color: #fff;
+    overflow: auto;
+    z-index: 3;
+    isolation: isolate;
+  }
+  .dashboardMode header:after {
+    content: '';
+    position: absolute;
+    bottom: 144px;
+    left: 0;
+    right: 0;
+    height: 190px;
+    z-index: -1;
+    background: url('/riverside.svg') 88% center/auto 100% no-repeat;
+    opacity: 0.65;
+    mask-image: linear-gradient(transparent, #000 39%, #000 66%, transparent);
+    filter: hue-rotate(32deg) saturate(0.74);
+  }
+  .dashboardMode .bar {
+    min-height: 100%;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 36px;
+    padding: 29px 17px 20px;
+  }
+  .dashboardMode .brand {
+    padding-left: 5px;
+    font-size: 25px;
+    color: #fff;
+  }
+  .dashboardMode .brand img {
+    width: 37px;
+    filter: hue-rotate(60deg);
+  }
+  .dashboardMode nav {
+    flex-direction: column;
+    gap: 7px;
+  }
+  .dashboardMode nav a {
+    padding: 13px 16px;
+    font-size: 14px;
+    gap: 12px;
+    color: #d1ddf6;
+    border-radius: 9px;
+  }
+  .dashboardMode nav a:after {
+    display: none;
+  }
+  .dashboardMode nav a:hover,
+  .dashboardMode .bar .plain:hover,
+  .dashboardMode .account:hover {
+    background: #ffffff15;
+    color: #fff;
+  }
+  .dashboardMode nav a[aria-current] {
+    color: #fff;
+    background: #3561e8;
+    box-shadow: 0 5px 14px #06123245;
+  }
+  .dashboardMode .bar > .actions {
+    margin-top: auto;
+    flex-direction: column;
+    gap: 8px;
+    border-top: 1px solid #ffffff24;
+    padding-top: 16px;
+  }
+  .dashboardMode .bar button {
+    width: 100%;
+    font-size: 14px;
+  }
+  .dashboardMode .bar .primary {
+    background: #fff;
+    color: #243c74;
+  }
+  .dashboardMode .bar .primary:hover {
+    background: #dbe7ff;
+  }
+  .dashboardMode .who {
+    max-width: 114px;
+  }
+  .dashboardMode .who small {
+    color: #c1ceec;
+  }
+  .dashboardMode main {
+    width: min(1350px, 94%);
+  }
+  .dashboardMode .heading {
+    padding: 22px;
+  }
+  .dashboardMode .heading h1 {
+    font-size: 32px;
+  }
+}
+@media (min-width: 1001px) and (max-width: 1199px) {
+  .dashboardMode {
+    --rail: 200px;
+  }
+  .dashboardMode .brand {
+    font-size: 21px;
+    gap: 6px;
+  }
+  .dashboardMode .brand img {
+    width: 32px;
+  }
+  .dashboardMode .bar {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 1199px) {
+  .dashboardMode .exploreShortcuts button {
+    gap: 10px;
+    padding: 16px;
+  }
+  .dashboardMode .search .primary {
+    padding-inline: 19px;
+  }
+  .dashboardMode .statIcon {
+    width: 40px;
+    height: 40px;
+  }
+  .dashboardMode .exploreShortcuts button > svg {
+    display: none;
+  }
+  .opportunityTable :is(td, th) {
+    padding: 14px 8px;
+  }
+  .opportunityTable thead th:last-child {
+    width: 88px;
+  }
+  .tableRole {
+    gap: 8px;
+  }
+}
+@media (max-width: 840px) {
+  .dashboardMode .jobSearch {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  .dashboardMode .jobSearch .search {
+    grid-column: 1/-1;
+  }
+  .dashboardMode .filterToggle {
+    margin: 0;
+    justify-self: start;
+  }
+  .dashboardMode .exploreShortcuts {
+    gap: 9px;
+  }
+  .dashboardMode .exploreShortcuts:has([data-id='direct']) {
+    grid-template-columns: 1fr 1fr;
+    grid-auto-flow: row;
+  }
+  .opportunityTable,
+  .opportunityTable tbody {
+    display: block;
+  }
+  .opportunityTable thead {
+    position: absolute;
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .opportunityTable tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 9px;
+    padding: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .opportunityTable tbody tr:first-child {
+    border: none;
+  }
+  .opportunityTable tbody tr :is(th, td),
+  .opportunityTable tbody tr th:first-child {
+    padding: 0;
+    border: none;
+  }
+  .opportunityTable tbody th {
+    grid-column: 1;
+    min-width: 0;
+  }
+  .opportunityTable tbody td:nth-child(2) {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+    text-align: right;
+  }
+  .opportunityTable tbody td:last-child {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    justify-self: end;
+  }
+  .tablePlace {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .tableTiming {
+    grid-column: 1/-1;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .tablePlace small {
+    display: inline;
+  }
+  .tablePlace small:before {
+    content: ' · ';
+  }
+}
+@media (max-width: 620px) {
+  .dashboardMode main:has(.jobSearch) {
+    padding-top: 16px;
+  }
+  .dashboardTop {
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .dashboardTop h1 {
+    font-size: 20px;
+  }
+  .layoutSwitch {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .dashboardMode .exploreShortcuts button {
+    display: grid;
+    gap: 5px;
+    padding: 12px 9px;
+    align-content: start;
+  }
+  .dashboardMode .statIcon {
+    width: 31px;
+    height: 31px;
+    border-radius: 8px;
+  }
+  .dashboardMode .statIcon svg {
+    width: 18px;
+    height: 18px;
+  }
+  .dashboardMode .statText {
+    display: flex;
+    flex-direction: column-reverse;
+    font-size: 12px;
+  }
+  .dashboardMode .exploreShortcuts button .statText small {
+    font-size: 22px;
+  }
+  .dashboardMode .board #count {
+    font-size: 18px;
+  }
+  .dashboardMode .filterToggle {
+    min-height: 38px;
+  }
+  .dashboardMode .jobSearch {
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .dashboardMode .bar .brand {
+    font-size: 20px;
+  }
+  .dashboardMode dialog:has(.jobName) {
+    padding: 0 16px;
+  }
+  .opportunityTable tbody tr {
+    padding: 14px 12px;
+  }
+  .opportunityTable .roleType {
+    font-size: 11px;
+    padding: 3px 7px;
+  }
+  .opportunityTable .tableRole .logo {
+    display: none;
+  }
+  .dashboardMode .heading h1 {
+    font-size: 25px;
+  }
+  .dashboardMode .heading button {
+    white-space: normal;
+  }
+}
+/* Toolbar and selection */
+.compareHint,
+.tableTiming:not(.withScore) .posted {
+  display: none;
+}
+.returnCompare {
+  align-self: flex-start;
+  font-size: 14px;
+}
+.dashboardMode .drawerRole + .source {
+  align-self: start;
+}
+.dashboardMode .jobSearch:has(.clearBoard:not([hidden])) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.dashboardMode .jobSearch .clearBoard[hidden] {
+  display: none;
+}
+.dashboardMode .filterToggle.hasFilters,
+.compareToggle[aria-pressed='true'] {
+  background: #e8efff;
+  color: #214ec1;
+  border-color: #9eb6fe;
+}
+.dashboardMode .filterToggle[aria-expanded='true'] {
+  background: var(--purple);
+  color: white;
+}
+.dashboardMode .filterToggle {
+  min-height: 54px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+.dashboardMode .search {
+  padding: 6px;
+}
+.dashboardMode .results {
+  margin-bottom: 4px;
+}
+.dashboardMode .results .actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dashboardMode .board .feedNote {
+  margin-bottom: 14px;
+}
+.dashboardMode .board .feedNote svg {
+  color: #188262;
+}
+.dashboardMode .board #count {
+  font-size: 21px;
+}
+.dashboardMode .navTotal {
+  margin-left: auto;
+  border-radius: 8px;
+  padding: 2px 8px;
+  background: #ffffff20;
+  font-size: 12px;
+}
+.dashboardMode .opportunityTable tbody tr:hover,
+.opportunityTable tr:has(.comparePick:checked) {
+  background: #eff4ff;
+  box-shadow: inset 3px 0 var(--purple);
+}
+.opportunityTable tbody tr:hover .tableTitle {
+  color: var(--purple);
+}
+.opportunityTable .due {
+  display: block;
+  font-size: 11px;
+  color: #88561e;
+  font-weight: 700;
+}
+.rowActions button:last-child {
+  border-radius: 50%;
+  background: #f1f5fd;
+  color: #3159c8;
+}
+.rowActions button:last-child:hover {
+  background: var(--purple);
+  color: #fff;
+}
+.rowActions button {
+  width: 33px;
+  height: 33px;
+}
+.compareToggle {
+  height: 40px;
+  border: 1px solid var(--line);
+  background: #fff;
+  padding: 8px 13px;
+  color: #33456a;
+  font-size: 13px;
+}
+.compareToggle:hover,
+.dashboardMode .filterToggle[aria-expanded='false']:hover {
+  background: var(--soft);
+  border-color: #b8caf7;
+}
+.compareBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border: 1px solid #c8d8fe;
+  border-radius: 12px;
+  background: #eaf1ff;
+  color: #214076;
+  font-size: 14px;
+  font-weight: 650;
+  box-shadow: var(--shadow);
+}
+#comparison {
+  position: sticky;
+  top: 6px;
+  z-index: 2;
+}
+.compareBar .actions {
+  gap: 6px;
+  margin-left: auto;
+}
+.compareBar button {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.compareBar .primary:disabled,
+.drawerStepper button:disabled {
+  cursor: default;
+  opacity: 0.52;
+}
+.chosenRoles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.choice {
+  background: #fff;
+  border: 1px solid #b8caf7;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.choice svg {
+  width: 15px;
+  height: 15px;
+}
+.comparePick:disabled {
+  cursor: not-allowed;
+}
+.dashboardMode dialog:has(.compareTable) {
+  width: min(1020px, 96vw);
+  border-top-color: var(--purple);
+}
+.compareScroll {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  max-height: 65dvh;
+}
+.compareTable {
+  border-spacing: 0;
+  width: 100%;
+  text-align: left;
+  table-layout: fixed;
+}
+.compareTable th,
+.compareTable td {
+  padding: 14px 16px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.compareTable th:first-child {
+  width: 130px;
+  background: #f3f6fc;
+}
+.compareTable thead th {
+  background: #edf2ff;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.compareTable :is(td, th) + :is(td, th) {
+  border-left: 1px solid var(--line);
+}
+.compareTable .logo {
+  width: 38px;
+  height: 38px;
+  font:
+    700 14px Jakarta,
+    Arial,
+    sans-serif;
+  margin-bottom: 8px;
+}
+.compareTable .score {
+  white-space: normal;
+}
+.comparisonNote {
+  margin-top: 14px;
+  font-size: 13px;
+}
+.dashboardMode .drawerBody {
+  gap: 16px;
+}
+.dashboardMode .drawerRole {
+  background: #f2f6ff;
+  border: 1px solid #dbe5fd;
+  border-radius: 13px;
+  padding: 19px;
+}
+.drawerRole .jobName h3 {
+  font-size: 19px;
+  line-height: 1.4;
+}
+.drawerRole .meta {
+  margin-top: 15px;
+  gap: 10px 16px;
+  color: #3d517a;
+}
+.drawerRole .meta span:before {
+  display: none;
+}
+.drawerBody .pre {
+  line-height: 1.8;
+  color: #344762;
+}
+.drawerBody .source {
+  align-self: flex-start;
+  white-space: normal;
+}
+.drawerBody .jobName .logo {
+  font:
+    800 18px Jakarta,
+    sans-serif;
+}
+.drawerActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  box-shadow: 0 -6px 12px #ffffffed;
+}
+.drawerActions button.icon {
+  border: 1px solid var(--line);
+  min-height: 46px;
+  width: 48px;
+  color: #274fbd;
+}
+.drawerActions .primary {
+  flex: 1;
+  white-space: normal;
+}
+.drawerStepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 700;
+  color: #425578;
+}
+.drawerStepper .icon {
+  border: 1px solid var(--line);
+  color: #264da8;
+}
+.drawerStepper .icon:enabled:hover,
+.drawerActions button.icon:hover {
+  background: var(--soft);
+}
+.drawerStepper .icon svg {
+  width: 17px;
+  height: 17px;
+}
+.drawerBody .placeHelp,
+.drawerBody .collegeHelp {
+  background: #f7f9fe;
+  border-color: #d8e1f0;
+}
+.dashboardMode:has(dialog[open] .drawerBody) {
+  overflow: hidden;
+}
+@media (min-width: 1001px) {
+  .dashboardMode nav:before {
+    content: 'Workspace';
+    text-transform: uppercase;
+    padding: 0 16px 8px;
+    color: #a7b9dc;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    font-size: 11px;
+  }
+  .dashboardMode nav a[href='#assessment'] {
+    margin-top: 14px;
+  }
+  .dashboardMode .bar .actions {
+    position: relative;
+    z-index: 1;
+  }
+}
+@media (min-width: 1001px) and (max-height: 780px) {
+  .dashboardMode header:after {
+    height: 125px;
+  }
+  .dashboardMode .bar {
+    gap: 18px;
+  }
+  .dashboardMode nav {
+    gap: 4px;
+  }
+  .dashboardMode nav a {
+    padding-block: 10px;
+  }
+}
+@media (max-height: 680px) {
+  .dashboardMode header:after {
+    display: none;
+  }
+}
+@media (min-width: 841px) and (max-width: 1000px) {
+  .dashboardMode .bar:has(.account) nav a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 1199px) {
+  .dashboardMode .statText {
+    font-size: 13px;
+  }
+  .dashboardMode .exploreShortcuts button:not([data-id='direct']):after {
+    width: 44%;
+  }
+  .dashboardMode .exploreShortcuts:has([data-id='direct']) button:after {
+    opacity: 0.4;
+  }
+  .dashboardMode .exploreShortcuts:has([data-id='direct']) button .statIcon {
+    display: none;
+  }
+}
+@media (max-width: 840px) {
+  .dashboardMode .jobSearch:has(.clearBoard:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .dashboardMode .filterToggle {
+    min-height: 40px;
+  }
+  .dashboardMode .board #count {
+    font-size: 19px;
+  }
+  .dashboardMode .opportunityTable tbody tr {
+    gap: 7px 10px;
+  }
+  .dashboardMode .tableRole {
+    align-items: flex-start;
+  }
+  .dashboardMode .opportunityTable .tableRole .logo {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    font-size: 13px;
+  }
+  .dashboardMode .tableTitle {
+    font-size: 14px;
+  }
+  .dashboardMode .compareTable {
+    min-width: 590px;
+  }
+  .dashboardMode .compareTable:not(:has(th:nth-child(4))) {
+    min-width: 420px;
+  }
+  .tableTiming:not(.withScore) .posted {
+    display: inline;
+  }
+  .compareTable th:first-child {
+    width: 96px;
+    position: sticky;
+    left: 0;
+  }
+  .compareTable thead th:first-child {
+    z-index: 2;
+  }
+  .compareTable th,
+  .compareTable td {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .dashboardMode nav .navTotal {
+    display: none;
+  }
+  .dashboardMode nav:has(a[href='#profile']) {
+    overflow-x: auto;
+    gap: 16px;
+  }
+  .dashboardMode nav:has(a[href='#profile']) a {
+    white-space: nowrap;
+  }
+  .dashboardMode .exploreShortcuts button:not([data-id='direct']):after {
+    width: 45%;
+  }
+}
+@media (max-width: 620px) {
+  .dashboardMode .exploreShortcuts button:not([data-id='direct']):after {
+    width: 74px;
+    bottom: -4px;
+    right: -6px;
+    opacity: 0.85;
+  }
+  .dashboardMode .exploreShortcuts button {
+    padding: 11px 9px 36px;
+    align-items: start;
+  }
+  .dashboardMode .exploreShortcuts button .statText {
+    font-size: 12px;
+    line-height: 1.3;
+    gap: 3px;
+    flex-direction: column;
+    display: flex;
+  }
+  .dashboardMode .exploreShortcuts button .statText small {
+    font-size: 23px;
+  }
+  .dashboardMode .exploreShortcuts button .statIcon {
+    display: none;
+  }
+  .dashboardMode .statText {
+    min-height: 50px;
+  }
+  .dashboardMode nav a[href='#profile'] {
+    display: none;
+  }
+  .dashboardMode nav:has(a[href='#profile']) {
+    gap: 7px;
+  }
+  .dashboardMode dialog:has(.compareTable) {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 12px;
+    padding: 13px;
+  }
+  .dashboardMode dialog:has(.compareTable) .modalHead {
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+  }
+  .dashboardMode dialog:has(.compareTable) .modalHead h2 {
+    font-size: 18px;
+  }
+  .compareHint {
+    display: block;
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+  .compareTable th:first-child {
+    width: 94px;
+    font-size: 12px;
+  }
+  .compareTable button {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  .compareTable .tags span {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .compareTable th,
+  .compareTable td {
+    padding: 10px 7px;
+  }
+  .compareTable thead th strong {
+    display: block;
+    max-height: 6em;
+    overflow-y: auto;
+  }
+  .dashboardMode .compareTable:not(:has(th:nth-child(4))) {
+    min-width: 337px;
+  }
+  .dashboardMode .compareTable:has(th:nth-child(4)) {
+    min-width: 505px;
+  }
+  .dashboardMode .due {
+    display: inline;
+    margin-right: 4px;
+    font-size: inherit;
+  }
+  .dashboardMode .board .results {
+    gap: 7px;
+  }
+  .dashboardMode .board .results .actions {
+    gap: 6px;
+  }
+  .dashboardMode .board #count {
+    font-size: 18px;
+  }
+  .dashboardMode .filterToggle,
+  .dashboardMode .compareToggle {
+    font-size: 12px;
+    padding: 6px 10px;
+    min-height: 36px;
+    height: 36px;
+  }
+  .dashboardMode .filterToggle {
+    border-radius: 8px;
+  }
+  .dashboardMode .compareToggle svg {
+    width: 15px;
+  }
+  .dashboardMode .board .feedNote {
+    font-size: 11px;
+  }
+  .dashboardMode .board #count {
+    font-size: 17px;
+  }
+  .dashboardMode .board .results .sort {
+    height: 36px;
+  }
+  .dashboardMode .jobSearch {
+    gap: 11px;
+  }
+  .dashboardMode dialog:has(.drawerBody) .modalHead {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 0;
+  }
+  .dashboardMode dialog:has(.drawerBody) .modalHead h2 {
+    font-size: 17px;
+  }
+  .drawerStepper {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .drawerStepper .icon {
+    padding: 5px;
+  }
+  .drawerRole .jobName h3 {
+    font-size: 16px;
+  }
+  .dashboardMode .drawerRole {
+    padding: 14px;
+  }
+  .compareBar {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .compareBar button {
+    padding: 6px 9px;
+  }
+  .compareTable .logo {
+    display: none;
+  }
+  .compareTable thead th strong {
+    font-size: 12px;
+  }
+}
+@media (max-width: 420px) {
+  .dashboardMode .exploreShortcuts button .statText {
+    font-size: 11px;
+  }
+  .dashboardMode dialog:has(.drawerBody) .modalHead h2 {
+    font-size: 15px;
+  }
+  .dashboardMode .opportunityTable .tableRole .logo {
+    display: none;
+  }
+  .dashboardMode .opportunityTable tbody tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+@media (max-width: 390px) {
+  .dashboardTop h1 {
+    font-size: 18px;
+  }
+  .dashboardTop .layoutSwitch svg {
+    display: none;
+  }
+  .dashboardMode .exploreShortcuts button {
+    padding: 10px 7px;
+  }
+  .dashboardMode .statText {
+    font-size: 11px;
+  }
+}

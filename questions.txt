@@ -1,0 +1,90 @@
+JavaScript|Which expression checks both type and value without conversion?|a === b|a == b|a = b|a != b
+JavaScript|What does typeof true return?|"boolean"|"true"|"number"|"object"
+JavaScript|Which method adds one item to the end of an existing array?|push|pop|shift|join
+Node.js|Which file normally declares an npm project's dependencies?|package.json|index.html|.gitignore|README.md
+Node.js|Where can a Node.js server read an environment variable named PORT?|process.env.PORT|window.PORT|document.env.PORT|npm.PORT
+Node.js|Which command runs a script named app.js using Node.js?|node app.js|npm init app.js|node install app.js|npm build app.js
+MongoDB|What is a single stored record in a MongoDB collection called?|Document|Column|Database|Cluster
+MongoDB|Which field uniquely identifies a document in a standard MongoDB collection by default?|_id|index|name|key
+MongoDB|Which collection method inserts a single document?|insertOne|findOne|deleteOne|countDocuments
+Git|Which command shows the working tree status?|git status|git log|git init|git fetch
+Git|What is a Git commit?|A recorded snapshot with metadata|An untracked file|A branch name only|A remote server
+Git|Which command creates a local copy of an existing remote repository?|git clone|git add|git init|git reset
+SQL|Which statement reads rows from a table?|SELECT|INSERT|UPDATE|DELETE
+SQL|Which clause sorts the results of a query?|ORDER BY|GROUP BY|HAVING|JOIN
+SQL|Which expression counts every row in a group, including rows with null values?|COUNT(*)|COUNT(NULL)|SUM(*)|COUNT(DISTINCT 1)
+Python|What is the value of len([10, 20, 30])?|3|2|30|60
+Python|Which Python type stores key-value pairs?|dict|tuple|list|str
+Python|What does the expression 17 % 5 return?|2|3|3.4|12
+HTML|Which element creates a hyperlink when given an href attribute?|<a>|<link>|<nav>|<span>
+HTML|Which attribute provides a text alternative for an image?|alt|src|href|class
+HTML|Which element represents the highest-level heading?|<h1>|<header>|<title>|<h6>
+CSS|Which property changes the text colour?|color|background-color|font-style|text-align
+CSS|Which selector targets elements with the class notice?|.notice|#notice|notice|:notice
+CSS|Which box-model area sits between the content and the border?|Padding|Margin|Outline|Viewport
+Testing|What is the primary purpose of a unit test?|Check one small unit of behaviour|Deploy a release|Measure production traffic|Generate a database schema
+Testing|Which test checks that a previous bug remains fixed after a code change?|Regression test|Load test|Usability test|Installation test
+Testing|In a test, what is an assertion used for?|Checking an observed result against an expectation|Opening a network connection|Scheduling a build|Formatting code
+Statistics|What is the median of 3, 7, 8, 11 and 50?|8|7|11|15.8
+Statistics|What is the arithmetic mean of 4, 6 and 11?|7|6|11|21
+Statistics|What is the mode of 2, 3, 3, 5 and 8?|3|2|5|4.2
+JavaScript|What does [1, 2, 3].map(x => x * 2).filter(x => x > 3) return?|[4, 6]|[2, 4, 6]|[3]|[6]
+JavaScript|After const a = [1]; const b = a; b.push(2), what is a.length?|2|1|0|An error is thrown
+JavaScript|Which value results from 0 ?? 42 in JavaScript?|0|42|null|false
+Node.js|Which API can read a file asynchronously using await without a callback?|readFile from node:fs/promises|readFileSync from node:fs|readFile from node:fs without a callback|openSync from node:fs
+Node.js|What happens to other requests on a single Node.js event loop during a long synchronous calculation?|Their JavaScript callbacks must wait|Each runs on a fresh event loop|They are all immediately rejected|The calculation automatically moves to a worker
+Node.js|In Express, which call passes control to the next regular middleware after a successful check?|next()|res.end()|res.send()|next(new Error())
+MongoDB|How can a database ensure each student and posting pair appears only once while allowing many applications per posting?|A unique compound index on both fields|A unique index on student alone|Separate unique indexes on both fields|A regular index on posting
+MongoDB|Which update increases a numeric field called views by one without reading it into the app?|{ $inc: { views: 1 } }|{ $set: { views: 1 } }|{ $push: { views: 1 } }|{ $mul: { views: 1 } }
+MongoDB|Which aggregation stage groups applications by status and computes totals?|$group|$sort|$match|$project
+Git|How do you see staged changes compared with the last commit?|git diff --cached|git diff|git status --short|git show HEAD
+Git|You want to undo a published commit using a new commit. Which command is designed for this?|git revert|git reset --hard|git stash|git clean
+Git|Which command downloads new remote references without merging them into your current branch?|git fetch|git pull|git merge|git switch
+SQL|Which clause filters groups after aggregation, such as groups with COUNT(*) > 3?|HAVING|WHERE|LIMIT|ORDER BY
+SQL|A table has scores 10, NULL and 20. What does AVG(score) return?|15|10|NULL|30
+SQL|Which join keeps every student and adds matching applications, excluding applications without a student match?|Students LEFT JOIN Applications|Students INNER JOIN Applications|Students CROSS JOIN Applications|Students RIGHT JOIN Applications
+Python|What does list(range(2, 9, 3)) produce?|[2, 5, 8]|[2, 5, 8, 9]|[3, 6, 9]|[2, 3, 4]
+Python|After a = [1, 2]; b = a[:]; b.append(3), what is a?|[1, 2]|[1, 2, 3]|[3]|None
+Python|What does {x % 3 for x in range(5)} contain?|0, 1 and 2 once each|0, 1, 2, 0, 1 in order|Only 2|0 through 4 once each
+HTML|Which input attribute must match the for attribute of a separate label?|id|name|value|title
+HTML|Inside a form, which button type lets a custom click handler run without submitting by default?|button|submit|reset with no default action|send
+HTML|Which attribute groups radio buttons in the same form so only one can be selected?|A shared name|A shared id|A shared value|A shared class
+CSS|With box-sizing: border-box, width: 200px, 10px padding and 2px borders on all sides, what is the content width?|176px|200px|180px|224px
+CSS|In a horizontal row flex container, which property centres items along its main axis?|justify-content: center|align-items: center|text-align: center|align-self: center
+CSS|Which selector has the highest specificity among these rules in the same cascade layer?|#main p|.page .card p|div p.active|article > div > p
+Testing|A field accepts whole numbers from 1 to 100 inclusive. Which set tests both limits and their nearest invalid neighbours?|0, 1, 100, 101|1, 25, 75, 100|0, 50, 51, 99|2, 3, 98, 99
+Testing|A unit test needs a predictable exchange rate without a real HTTP call. What should the test supply?|A stub returning a fixed rate|A longer network timeout|A random rate on every call|A production account
+Testing|An asynchronous test passes before the promise assertion runs. What is the most direct fix?|Await or return the assertion promise|Add a fixed delay after the test|Remove the assertion|Log the promise
+Statistics|A group of 10 averages 60 and a group of 30 averages 80. What is the combined mean?|75|70|65|77.5
+Statistics|Two independent events have probabilities 0.4 and 0.5. What is the probability both occur?|0.2|0.9|0.45|0.1
+Statistics|Every observation is multiplied by 3. How does its variance change?|Multiplied by 9|Multiplied by 3|Unchanged|Divided by 3
+JavaScript|A script logs A, queues a zero-delay timer to log B, queues a resolved promise handler to log C, then logs D. What is the order in a browser?|A D C B|A B C D|A D B C|A C D B
+JavaScript|What is the output of [1, 2, 3].map(x => () => x * 2).reduce((sum, f) => sum + f(), 1)?|13|12|19|7
+JavaScript|What does JSON.stringify({a: undefined, b: [undefined, NaN]}) return as JSON text?|{"b":[null,null]}|{"a":null,"b":[null,null]}|{"b":[]}|{"a":undefined,"b":[undefined,NaN]}
+Node.js|A writable stream returns false from write(chunk). How should a producer manage backpressure?|Pause and resume with the next chunk on drain|Immediately resend the same chunk|Call end and wait for finish before writing more|Keep writing until an error is raised
+Node.js|A CommonJS entry script queues process.nextTick, a resolved Promise.then, and setImmediate callbacks. In which order do they run after the current stack?|nextTick, promise, immediate|promise, nextTick, immediate|immediate, nextTick, promise|nextTick, immediate, promise
+Node.js|A request handler awaits Promise.all over three file reads. One rejects quickly while two are pending. What happens by default?|The aggregate rejects and pending reads can still finish|The aggregate waits for all reads before rejecting|Pending reads are automatically cancelled|The aggregate resolves with two values
+MongoDB|An array contains {score: 90, passed: false} and {score: 50, passed: true}. How do you require both score above 80 and passed true in the same array element?|Use $elemMatch with both predicates|Use separate dotted paths in $and|Use $or across both predicates|Check only the maximum score
+MongoDB|A query filters by exact college and stage, then sorts by newest createdAt. Which index supports both equality filters as a prefix followed by that sort?|{college:1, stage:1, createdAt:-1}|{createdAt:-1, stage:1, college:1}|{college:1, createdAt:-1, stage:1}|{stage:1, college:1}
+MongoDB|Two clients try to reserve the last slot. Which single-document operation avoids overselling when both call it once?|Filter remaining > 0 and use $inc by -1 in one update|Read remaining first then set it to zero by ID|Use $inc by -1 with only an ID filter|Read twice before decrementing by ID
+Git|A shared branch contains a merge commit M. Which command creates a new commit undoing the merge relative to M’s first parent?|git revert -m 1 M|git reset --hard M^1|git cherry-pick -m 1 M|git revert M^1
+Git|A topic branch with two unique commits is rebased onto a diverged main branch. What happens in a normal conflict-free rebase with no duplicate patches?|The changes replay as two commits with new IDs|Both original commit IDs remain the topic tip and its parent|A merge commit is always added|The main branch moves to the topic tip
+Git|HEAD points to C with parent B. The index and working tree are clean. After git reset --soft HEAD~1, where are the changes introduced by C?|Staged with HEAD at B|Unstaged with HEAD at B|Discarded with HEAD at B|Committed with HEAD still at C
+SQL|A candidate has two application rows and three certificate rows. After joining both tables independently to that candidate by ID, what is COUNT(*) for this candidate?|6|5|3|2
+SQL|Under SQL three-valued logic, which rows from values 1, 2 and 3 survive WHERE x NOT IN (2, NULL)?|No rows|1 and 3|Only 2|All three
+SQL|Scores ordered descending are 99, 88, 88 and 70. What values does RANK() OVER (ORDER BY score DESC) produce?|1, 2, 2, 4|1, 2, 2, 3|1, 2, 3, 4|0, 1, 1, 3
+Python|After fs = [lambda: i for i in range(3)], what does [f() for f in fs] return in Python 3?|[2, 2, 2]|[0, 1, 2]|[3, 3, 3]|A NameError
+Python|Given g = (x*x for x in range(4)), what is (next(g), sum(g), list(g))?|(0, 14, [])|(0, 14, [0, 1, 4, 9])|(1, 13, [])|(0, 9, [])
+Python|Given rows = [[0]*2]*3 followed by rows[0][1] = 7, what is sum(row[1] for row in rows)?|21|7|14|0
+HTML|Two external classic scripts in a page head must execute in document order after parsing and before DOMContentLoaded. Which attribute should both use alone?|defer|async|nomodule|fetchpriority
+HTML|A form has named controls for a disabled text field, a read-only text field, and an unchecked checkbox. Which values appear in new FormData(form)?|Only the read-only field|All three fields|The disabled and read-only fields|Only the unchecked checkbox
+HTML|A form contains a required empty input. Which call runs built-in validation as a normal submit button would?|form.requestSubmit()|form.submit()|form.dispatchEvent(new Event("submit"))|new FormData(form)
+CSS|In the same layer, which selector wins by specificity on a matching element regardless of source order?|.card .title|:where(#main) .title|article .title|:where(.card .title)
+CSS|A grid has 620px content width, two columns of 1fr and 2fr and one 20px gap. With no intrinsic minimums, how wide is the second column?|400px|413.33px|300px|420px
+CSS|A positioned parent with z-index: 1 contains a child with z-index: 999. A positioned sibling of that parent has z-index: 2. All overlap in the same outer context. Which appears on top?|The sibling at 2|The child at 999|The parent at 1|Whichever node appears first in the DOM
+Testing|A boolean decision is A AND B. Which three input pairs show that each condition can independently change the result?|TT, TF, FT|TT, FF, TF|TT, FF, FT|FF, TF, FT
+Testing|Which integration test best checks a rule that duplicate applications are prevented under concurrency?|Send two simultaneous requests for the same pair and assert one stored row and one conflict|Disable the button after the first click|Mock the database to always return one row|Submit twice with two different student IDs
+Testing|A mutation changes age >= 18 to age > 18. Which input alone can distinguish the two implementations with a correct assertion?|18|17|19|0
+Statistics|A classifier catches 90% of actual positives and flags 10% of negatives. At 10% prevalence, what fraction of flagged cases are actually positive?|50%|90%|10%|81%
+Statistics|A sample of 36 independent observations has standard deviation 12. What is the estimated standard error of the sample mean?|2|0.33|6|12
+Statistics|A fair six-sided die is rolled twice. Given that the sum is 8, what is the probability the first roll was 3?|1/5|1/6|1/4|1/3
