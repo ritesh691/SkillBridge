@@ -80,10 +80,10 @@ function schedule() {
   setInterval(update, 60 * 60 * 1000).unref()
 }
 // A production process starts empty. Never load sample rows or a Git snapshot.
-// A new snapshot replaces the old one only when a complete round finishes.
+// On cold starts publish checked batches while slower sources are still loading.
 function runtimeFeed(profile, read) {
   const { collect, pilotSources } = require('./scripts/sync')
-  const request = read || ((previous) => collect(previous, profile === 'pilot' ? pilotSources : undefined))
+  const request = read || ((previous, publish) => collect(previous, profile === 'pilot' ? pilotSources : undefined, publish))
   let rows = []
   let version = Date.now()
   let state = 'starting'
@@ -95,8 +95,13 @@ function runtimeFeed(profile, read) {
   function refresh() {
     if (pending) return pending
     state = 'checking'
+    const previous = rows
+    function publish(batch) {
+      rows = batch
+      version = Math.max(Date.now(), version + 1)
+    }
     pending = Promise.resolve()
-      .then(() => request(rows))
+      .then(() => request(previous, getFeed().length ? undefined : publish))
       .then(({ next, confirmed }) => {
         rows = confirmed ? next : []
         state = getFeed().length ? 'ready' : 'unavailable'

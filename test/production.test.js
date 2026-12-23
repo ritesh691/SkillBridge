@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const { once } = require('node:events')
 const { configuration, productionTransport } = require('../deployment')
 const { runtimeFeed } = require('../openings')
-const { post } = require('../scripts/sync')
+const { post, collect } = require('../scripts/sync')
 const { createApp } = require('../server')
 const mongoose = require('mongoose')
 
@@ -110,6 +110,55 @@ test('Cold hosted feeds never fall back to checked-in records, expired evidence 
   await feed.refresh()
   assert.equal(feed.state(), 'unavailable')
   assert.deepEqual(feed.getFeed(), [])
+})
+test('Cold start publishes checked roles before slow sources, then merges jobs without duplicates', async () => {
+  const internship = fixture()
+  const job = {
+    ...post('Second employer', 'Junior engineer', 'Pune', 'On-site',
+      'https://jobs.lever.co/example/456', new Date().toISOString(), 'Develop software with SQL.'),
+    source: 'example', pageChecked: true, checkedAt: new Date().toISOString(),
+  }
+  const slow = Promise.withResolvers()
+  const first = Promise.withResolvers()
+  const feed = runtimeFeed('pilot', (previous, publish) =>
+    collect(previous, [
+      async () => [internship, { ...job, pageChecked: false }],
+      async () => slow.promise,
+    ], (rows) => {
+      publish(rows)
+      first.resolve()
+    }),
+  )
+  const done = feed.refresh()
+  await first.promise
+  const initial = feed.revision()
+  assert.equal(feed.state(), 'checking')
+  assert.deepEqual(feed.getFeed().map(p => p.type), ['Internship'])
+  slow.resolve([internship, job])
+  await done
+  assert.equal(feed.state(), 'ready')
+  assert.ok(feed.revision() > initial)
+  assert.deepEqual(feed.getFeed().map(p => p.type).sort(), ['Entry-level job', 'Internship'])
+  assert.ok(feed.getFeed().every(p => p.availability.status === 'unknown'))
+})
+test('A later source exclusion retracts a previously discovered listing', async () => {
+  const row = fixture()
+  const seen = []
+  const later = Promise.withResolvers()
+  const result = await collect([], [
+    async () => [row],
+    async ({ exclude }) => {
+      await later.promise
+      exclude(row.url)
+      return []
+    },
+  ], (rows) => {
+    seen.push(rows.length)
+    later.resolve()
+  })
+  assert.deepEqual(seen, [1, 0])
+  assert.equal(result.confirmed, 0)
+  assert.deepEqual(result.next, [])
 })
 test('Public pilot serves static assets and external applications without accounts, sessions or MongoDB', async (t) => {
   const env = process.env

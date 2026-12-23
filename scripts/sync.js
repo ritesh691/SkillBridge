@@ -350,26 +350,33 @@ function dedupe(rows) {
   return [...unique.values()]
 }
 const allSources = [boardsFeed, internships, amazonJobs, hotelJobs]
+// Keep the first response small on a cold start. Each board is read once per round.
+const firstBoards = ['paytm', 'paytmpayments', 'dozee', 'fampay', 'zeta', 'Sprinto']
+const remainingBoards = boards.map(([key]) => key).filter((key) => !firstBoards.includes(key))
 const pilotSources = [
-  (options) => boardsFeed({ ...options, only: ['paytm', 'dozee', 'fampay'], limit: 12 }),
-  (options) => internships({ ...options, limit: 24 }),
+  (options) => boardsFeed({ ...options, only: firstBoards, limit: 40 }),
+  (options) => internships({ ...options, limit: 320 }),
+  (options) => amazonJobs({ ...options, limit: 80 }),
+  (options) => boardsFeed({ ...options, only: remainingBoards, limit: 180 }),
+  (options) => hotelJobs({ ...options, limit: 75, pages: 4 }),
 ]
-async function collect(previous, sources = allSources) {
+async function collect(previous, sources = allSources, onBatch) {
   const excluded = new Set()
   const exclude = (url) => excluded.add(url)
-  const batches = await Promise.all(
-    sources.map(async (read) => {
-      try {
-        const entries = await read({ post, get, pool, previous, exclude })
-        console.log(read.name, entries.length)
-        return entries
-      } catch (e) {
-        console.warn(read.name, e.message)
-        return []
-      }
-    }),
-  )
-  const out = dedupe(batches.flat().filter((j) => !excluded.has(j.url) && isFresh(j) && suitableRole(j)))
+  const rows = []
+  const checked = () => dedupe(rows.filter((j) => !excluded.has(j.url) && isFresh(j) && suitableRole(j)))
+  const readSource = async (read) => {
+    try {
+      const entries = await read({ post, get, pool, previous, exclude })
+      rows.push(...entries)
+      console.log(read.name, entries.length)
+    } catch (e) {
+      console.warn(read.name, e.message)
+    }
+    if (onBatch && rows.length) onBatch(checked())
+  }
+  await pool(sources, readSource, sources === pilotSources ? 2 : sources.length)
+  const out = checked()
   // During a total outage keep discoverable links, never revive a rejected page or its old evidence.
   const next = out.length
     ? out

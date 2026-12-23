@@ -271,7 +271,7 @@ async function internships({ get, pool, post, exclude = () => {}, limit = Infini
     return confirmed
   })
 }
-async function amazonJobs({ get, pool, post, exclude = () => {} }) {
+async function amazonJobs({ get, pool, post, exclude = () => {}, limit = Infinity }) {
   const rows = new Map()
   for (let offset = 0; offset < 2000; offset += 100) {
     const data = await get(amazon + '/en/search.json?country=IND&result_limit=100&offset=' + offset)
@@ -279,10 +279,10 @@ async function amazonJobs({ get, pool, post, exclude = () => {} }) {
       const entry = amazonPost(j, post)
       if (entry) rows.set(entry.url, entry)
     }
-    if (!data.jobs.length || offset + data.jobs.length >= data.hits) break
+    if (rows.size >= limit || !data.jobs.length || offset + data.jobs.length >= data.hits) break
     await pause()
   }
-  return checkedBatch(pool, [...rows.values()], async (entry) => {
+  return checkedBatch(pool, [...rows.values()].slice(0, limit), async (entry) => {
     const confirmed = confirm(entry, await html(entry.url))
     if (!confirmed) exclude(entry.url)
     return confirmed
@@ -301,7 +301,7 @@ function hotelCards(t) {
   }
   return out
 }
-async function hotelJobs({ pool, post, previous = [], exclude = () => {} }) {
+async function hotelJobs({ pool, post, previous = [], exclude = () => {}, limit = Infinity, pages = 30 }) {
   const jobs = new Map()
   search: for (const keyword of [
     'Intern',
@@ -313,7 +313,7 @@ async function hotelJobs({ pool, post, previous = [], exclude = () => {} }) {
     'Apprentice',
   ]) {
     const paths = new Set()
-    for (let page = 1; page <= 30; page++) {
+    for (let page = 1; page <= pages; page++) {
       const url =
         marriott +
         '/jobs' +
@@ -348,11 +348,12 @@ async function hotelJobs({ pool, post, previous = [], exclude = () => {} }) {
         paths.add(item.path)
         if (hotelCandidate(item)) jobs.set(item.path, item)
       }
+      if (jobs.size >= limit) break search
       await pause()
       if (paths.size === before || total <= page * 10) break
     }
   }
-  return checkedBatch(pool, [...jobs.values()], async (item) => {
+  return checkedBatch(pool, [...jobs.values()].slice(0, limit), async (item) => {
     const url = marriott + item.path
     if (!allowed(url)) return
     const page = await html(url)

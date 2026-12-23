@@ -558,7 +558,7 @@ function refreshIdleExplore() {
   if (page !== 'explore' || !D?.newSnapshot || busy || dialog.open || main.querySelector('form:focus-within'))
     return
   D.newSnapshot = false
-  return load()
+  return load(undefined, true)
 }
 async function checkRevision() {
   const state = D
@@ -847,7 +847,7 @@ function explore(keepLimit = false) {
   ${
     D.demo || (!D.posts.some((p) => p.url) && D.posts.some((p) => p.open))
       ? ''
-      : `<p class="feedNote">${ic('info')} ${D.publicOnly ? 'Apply on the original site. No SkillBridge sign-in is needed. Check dates and eligibility there.' : D.posts.some((p) => p.url) ? 'Counts show listings. Advertised openings may already be filled. Check the source before applying.' : 'No current listings confirmed. Try again after the next refresh.'}</p>`
+      : `<p class="feedNote">${ic('info')} ${D.feedState === 'checking' && D.posts.length ? 'Checking more sources. Counts may change. ' : ''}${D.publicOnly ? 'Apply on the original site. No SkillBridge sign-in is needed. Check dates and eligibility there.' : D.posts.some((p) => p.url) ? 'Counts show listings. Advertised openings may already be filled. Check the source before applying.' : 'No current listings confirmed. Try again after the next refresh.'}</p>`
   }${dashboardMode ? `<div id="comparison">${comparisonBar()}</div>` : ''}<div class="jobWorkspace"><div class="stack" id="list" data-view="${dashboardMode ? 'table' : boardView}"></div>
   <section class="panel" id="preview" tabindex="0" aria-live="polite" aria-label="Selected opportunity"></section></div></section>`
   results(keepLimit)
@@ -1514,9 +1514,9 @@ function learning() {
     <div id="skillInsights" class="stack" aria-live="polite">${skillInsights(chosen)}</div>
     ${catalogue}</div>`
 }
-function render() {
+function render(keepLimit = false) {
   header()
-  if (page === 'explore') explore()
+  if (page === 'explore') explore(keepLimit)
   if (page === 'learning') learning()
   if (['applications', 'saved'].includes(page)) {
     const saved = page === 'saved'
@@ -1563,7 +1563,7 @@ function render() {
   icons()
 }
 let dashboardRequest = 0
-async function load(message) {
+async function load(message, keepLimit = false) {
   const request = ++dashboardRequest
   main.setAttribute('aria-busy', 'true')
   try {
@@ -1572,7 +1572,7 @@ async function load(message) {
     dashboard.clockOffset = dashboard.serverTime ? dashboard.serverTime - Date.now() : 0
     D = dashboard
     U = D.user
-    render()
+    render(keepLimit)
     syncExamClock(D.exam)
     tickExam()
     if (message) toast(message)
