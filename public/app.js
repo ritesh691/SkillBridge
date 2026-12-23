@@ -249,7 +249,7 @@ function employerPage(id) {
     destination(p),
     `<div class="stack">${jobName(p)}
     ${locationLabel(p) ? `<p>Job location · ${esc(locationLabel(p))}</p>` : ''}
-    ${sourceFacts(p)}${employerStep({ ...p, url: p.url || p.sourceUrl })}</div>`,
+    ${sourceFacts(p)}${D.publicOnly ? '<p>Finish your application on the original site. SkillBridge does not submit or track it.</p>' : ''}${employerStep({ ...p, url: p.url || p.sourceUrl })}</div>`,
   )
 }
 let placeDirectory
@@ -370,6 +370,7 @@ function header() {
             ['saved', 'bookmark', 'Saved'],
             ['learning', 'book-open', 'Build Skills'],
           ]
+  if (D.publicOnly) nav.splice(1, 2)
   page = location.hash.slice(1) || nav[0][0]
   if (
     !nav.some(([p]) => p === page) &&
@@ -398,7 +399,9 @@ function header() {
           )}</span><span class="who">${esc(U.name)}<small>${U.role === 'officer' ? 'Placement officer' : U.role}</small></span>${ic('chevron-down')}`,
           'account',
         )
-      : btn('login', 'Sign in', 'plain') + btn('register', 'Register ' + ic('arrow-up-right'), 'primary')
+      : D.publicOnly
+        ? ''
+        : btn('login', 'Sign in', 'plain') + btn('register', 'Register ' + ic('arrow-up-right'), 'primary')
   }</div>`
   $('#demoFlag').hidden = !D.demo
   document.title =
@@ -427,6 +430,7 @@ const score = (p) =>
 const tags = (p) =>
   `<div class="tags">${p.skills.map((s) => (p.matched?.includes(s) ? `<span class="good" title="Matched">${ic('check')}${s}</span>` : p.missing ? `<span class="gap" title="Missing">${ic('plus')}${s}</span>` : `<span>${s}</span>`)).join('')}</div>`
 function saveControl(p) {
+  if (D.publicOnly) return ''
   const saved = savedByUser(p)
   return `<button type="button" class="icon ${saved ? 'marked' : ''}" data-act="save" data-id="${p._id}" aria-label="${saved ? 'Unsave' : 'Save'} ${esc(p.title)}" aria-pressed="${!!saved}">${ic('bookmark')}</button>`
 }
@@ -551,17 +555,18 @@ function expireEvidence() {
   }
 }
 function refreshIdleExplore() {
-  if (page !== 'explore' || !D?.newSnapshot || busy || dialog.open || main.querySelector('form:focus-within')) return
+  if (page !== 'explore' || !D?.newSnapshot || busy || dialog.open || main.querySelector('form:focus-within'))
+    return
   D.newSnapshot = false
   return load()
 }
 async function checkRevision() {
   const state = D
   if (!state?.revision || !state.posts || document.hidden) return
-  if (state.checksOutdated) return refreshIdleExplore()
+  if (state.checksOutdated && state.newSnapshot) return refreshIdleExplore()
   try {
     const result = await api('feed-revision')
-    if (result.revision === state.revision) return
+    if (result.revision === state.revision && !state.checksOutdated) return
     state.newSnapshot = true
   } catch {
     // An unreachable server cannot confirm the cached evidence.
@@ -575,6 +580,9 @@ async function checkRevision() {
 }
 if (typeof setInterval === 'function') {
   setInterval(expireEvidence, 1000)
+  setInterval(() => {
+    if (D?.feedState === 'starting' || D?.feedState === 'checking') checkRevision()
+  }, 5000)
   setInterval(checkRevision, 60000)
   document.addEventListener('visibilitychange', () => {
     expireEvidence()
@@ -644,24 +652,28 @@ function jobContent(id, inline = false) {
       matched
         ? `<div class="between"><strong>${p.url ? 'Estimated overlap' : 'Your match'}</strong>${score(p)}</div>
     <div>Matched · ${p.matched.join(', ') || 'None'}<br>Missing · ${p.missing.join(', ') || 'None'}</div>`
-        : btn(
-            U ? 'edit-profile' : 'login',
-            U ? 'Add skills to see your match' : 'Sign in for your match',
-            'soft',
-          )
+        : D.publicOnly
+          ? ''
+          : btn(
+              U ? 'edit-profile' : 'login',
+              U ? 'Add skills to see your match' : 'Sign in for your match',
+              'soft',
+            )
     }
     <p>${p.url ? 'Tags come from keywords and may include optional skills. Check the original listing for requirements.' : 'Based on self-reported profile skills. You can apply with a partial match.'}</p>`
     : ''
-  const track = U
-    ? tracked
-      ? '<p>Recorded in My applications.</p>'
-      : btn(
-          'log',
-          viaPortal(p) ? 'I applied on the AICTE portal' : 'I applied on the employer site',
-          'soft',
-          id,
-        )
-    : btn('login', 'Sign in to track this role', 'link')
+  const track = D.publicOnly
+    ? ''
+    : U
+      ? tracked
+        ? '<p>Recorded in My applications.</p>'
+        : btn(
+            'log',
+            viaPortal(p) ? 'I applied on the AICTE portal' : 'I applied on the employer site',
+            'soft',
+            id,
+          )
+      : btn('login', 'Sign in to track this role', 'link')
   const apply = p.url
     ? btn('employer', 'View & apply ' + ic('arrow-up-right'), 'primary', id)
     : a
@@ -835,7 +847,7 @@ function explore(keepLimit = false) {
   ${
     D.demo || (!D.posts.some((p) => p.url) && D.posts.some((p) => p.open))
       ? ''
-      : `<p class="feedNote">${ic('info')} ${D.posts.some((p) => p.url) ? 'Counts show listings. Advertised openings may already be filled. Check the source before applying.' : 'No current listings confirmed. Try again after the next refresh.'}</p>`
+      : `<p class="feedNote">${ic('info')} ${D.publicOnly ? 'Apply on the original site. No SkillBridge sign-in is needed. Check dates and eligibility there.' : D.posts.some((p) => p.url) ? 'Counts show listings. Advertised openings may already be filled. Check the source before applying.' : 'No current listings confirmed. Try again after the next refresh.'}</p>`
   }${dashboardMode ? `<div id="comparison">${comparisonBar()}</div>` : ''}<div class="jobWorkspace"><div class="stack" id="list" data-view="${dashboardMode ? 'table' : boardView}"></div>
   <section class="panel" id="preview" tabindex="0" aria-live="polite" aria-label="Selected opportunity"></section></div></section>`
   results(keepLimit)
@@ -1081,8 +1093,19 @@ function alternatives(all, current) {
 let filterChoices = []
 function emptyResults({ min, counts, best, anywhere }) {
   const reset = btn('reset', 'Clear filters and search', 'link')
-  if (!D.posts.some(discoverable))
-    return empty('No listings right now', btn('refresh', 'Refresh listings', 'soft'))
+  if (!D.posts.some(discoverable)) {
+    if (['starting', 'checking'].includes(D.feedState))
+      return empty(
+        'Checking original listings…',
+        '<p role="status">This page will update when checks finish. The first check can take a few minutes.</p>',
+      )
+    return empty(
+      D.feedState === 'unavailable' ? 'No listings could be confirmed' : 'No listings right now',
+      (D.feedState === 'unavailable'
+        ? '<p>Source checks will retry automatically. You can also <a href="https://internship.aicte-india.org/internships" target="_blank" rel="noopener noreferrer">check AICTE directly</a>.</p>'
+        : '') + btn('refresh', 'Refresh listings', 'soft'),
+    )
+  }
   filterChoices = alternatives(D.posts, filter)
   if (
     filter.mode?.includes('Remote') ||
@@ -1470,7 +1493,7 @@ function learning() {
         'Explore training by skill.',
         U?.role === 'recruiter' ? btn('resource', ic('plus') + ' Publish resource', 'primary') : '',
       ) +
-      (!U
+      (!U && !D.publicOnly
         ? `<div class="panel stack skillGuest"><h2>See a plan based on your skills</h2><p>Sign in to compare your profile with an opportunity and find resources for the gaps.</p><div>${btn('login', 'Sign in', 'primary')}</div></div>`
         : '') +
       catalogue

@@ -132,6 +132,11 @@ const lessons = [
 const key = (prefix, n) => prefix + String(n).padStart(23, '0')
 async function seed() {
   if (process.env.NODE_ENV === 'production') throw Error('Demo data is disabled in production.')
+  if (
+    !/^skillbridge_(demo|test_[a-z0-9]+)$/.test(mongoose.connection.name) ||
+    !['127.0.0.1', 'localhost'].includes(mongoose.connection.host)
+  )
+    throw Error('Seed requires an isolated local demo or test database.')
   const users = {}
   for (const [i, [alias, name, role, c, skills]] of accounts.entries()) {
     const email = alias + '@skillbridge.test'
@@ -209,6 +214,8 @@ async function seed() {
   }
   return { users, posts }
 }
+if (require.main === module && process.env.NODE_ENV === 'production')
+  throw Error('Production seeding disabled.')
 if (require.main === module)
   connect('mongodb://127.0.0.1:27018/skillbridge_demo')
     .then(seed)

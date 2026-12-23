@@ -11,7 +11,7 @@
     "db": "node scripts/db.js",
     "seed": "node scripts/seed.js",
     "start": "node server.js",
-    "test": "node --test test/*.test.js",
+    "test": "node --test --test-concurrency=1 --test-timeout=60000 test/*.test.js",
     "demo": "node scripts/demo.js",
     "sync": "node scripts/sync.js",
     "staff": "node scripts/staff.js"

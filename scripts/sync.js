@@ -289,7 +289,7 @@ const boards = [
     'RedBull',
   ].map((id) => [id, () => smart(id)]),
 ]
-async function boardsFeed({ only, exclude } = {}) {
+async function boardsFeed({ only, exclude, limit = Infinity } = {}) {
   const selected = only ? boards.filter(([key]) => only.includes(key)) : boards
   const rows = await pool(selected, async ([key, read]) => {
     try {
@@ -302,7 +302,7 @@ async function boardsFeed({ only, exclude } = {}) {
     }
   })
   if (!rows.length) throw Error('No listings retrieved. Existing checks expire after 24 hours.')
-  return pool(dedupe(rows), async (j) => {
+  return pool(dedupe(rows).slice(0, limit), async (j) => {
     try {
       if (await checkPage(j, exclude)) {
         const record = { ...j, pageChecked: true, checkedAt: new Date().toISOString() }
@@ -349,8 +349,12 @@ function dedupe(rows) {
   }
   return [...unique.values()]
 }
-async function sync({ snapshot = file, sources = [boardsFeed, internships, amazonJobs, hotelJobs] } = {}) {
-  const previous = fs.existsSync(snapshot) ? JSON.parse(fs.readFileSync(snapshot, 'utf8')) : []
+const allSources = [boardsFeed, internships, amazonJobs, hotelJobs]
+const pilotSources = [
+  (options) => boardsFeed({ ...options, only: ['paytm', 'dozee', 'fampay'], limit: 12 }),
+  (options) => internships({ ...options, limit: 24 }),
+]
+async function collect(previous, sources = allSources) {
   const excluded = new Set()
   const exclude = (url) => excluded.add(url)
   const batches = await Promise.all(
@@ -372,17 +376,22 @@ async function sync({ snapshot = file, sources = [boardsFeed, internships, amazo
     : previous
         .filter((j) => !excluded.has(j.url) && isFresh(j))
         .map(({ portalCheck, ...j }) => ({ ...j, checkFailed: true }))
+  return { next, confirmed: out.length }
+}
+async function sync({ snapshot = file, sources = allSources } = {}) {
+  const previous = fs.existsSync(snapshot) ? JSON.parse(fs.readFileSync(snapshot, 'utf8')) : []
+  const { next, confirmed } = await collect(previous, sources)
   if (next.length || previous.length) {
     const tmp = snapshot + '.' + process.pid + '.tmp'
     fs.writeFileSync(tmp, JSON.stringify(next, null, 2))
     fs.renameSync(tmp, snapshot)
   }
-  if (!out.length) throw Error('No pages confirmed. Cached links require a new check.')
-  console.log(out.length, 'unique roles across', new Set(out.map((x) => x.company)).size, 'employers')
+  if (!confirmed) throw Error('No pages confirmed. Cached links require a new check.')
+  console.log(confirmed, 'unique roles across', new Set(next.map((x) => x.company)).size, 'employers')
 }
 if (require.main === module)
   sync().catch((e) => {
     console.error(e.message)
     process.exitCode = 1
   })
-module.exports = { sync, post, dedupe, suitableRole, boardsFeed, leverCandidate }
+module.exports = { sync, collect, pilotSources, post, dedupe, suitableRole, boardsFeed, leverCandidate }

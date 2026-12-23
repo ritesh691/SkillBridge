@@ -79,4 +79,58 @@ function schedule() {
   update()
   setInterval(update, 60 * 60 * 1000).unref()
 }
-module.exports = { getFeed, schedule, listing, revision }
+// A production process starts empty. Never load sample rows or a Git snapshot.
+// A new snapshot replaces the old one only when a complete round finishes.
+function runtimeFeed(profile, read) {
+  const { collect, pilotSources } = require('./scripts/sync')
+  const request = read || ((previous) => collect(previous, profile === 'pilot' ? pilotSources : undefined))
+  let rows = []
+  let version = Date.now()
+  let state = 'starting'
+  let pending
+  const getFeed = () => {
+    const now = Date.now()
+    return rows.map((row) => listing(row, now)).filter((p) => p?.availability.expiresAt)
+  }
+  function refresh() {
+    if (pending) return pending
+    state = 'checking'
+    pending = Promise.resolve()
+      .then(() => request(rows))
+      .then(({ next, confirmed }) => {
+        rows = confirmed ? next : []
+        state = getFeed().length ? 'ready' : 'unavailable'
+      })
+      .catch(() => {
+        rows = []
+        state = 'unavailable'
+        console.warn('Listing refresh unavailable. Will retry automatically.')
+      })
+      .finally(() => {
+        version = Math.max(Date.now(), version + 1)
+        pending = undefined
+        console.log('Source refresh', state, getFeed().length)
+      })
+    return pending
+  }
+  function start() {
+    refresh()
+    // The timer runs only while the host is awake. Retry an empty feed after 15 min.
+    const timer = setInterval(
+      () => {
+        if (!rows.length || getFeed().length < rows.length) refresh()
+      },
+      15 * 60 * 1000,
+    )
+    timer.unref()
+    return () => clearInterval(timer)
+  }
+  return {
+    getFeed,
+    revision: () => version,
+    state: () => (state === 'ready' && !getFeed().length ? 'unavailable' : state),
+    refresh,
+    start,
+  }
+}
+module.exports = { getFeed, schedule, listing, revision, runtimeFeed }

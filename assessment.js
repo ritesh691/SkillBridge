@@ -140,7 +140,7 @@ function watchDeadlines() {
     try {
       await expireDue()
     } catch (error) {
-      console.error('Assessment expiry failed', error.message)
+      console.error('Assessment expiry failed')
     } finally {
       running = false
     }

@@ -6,10 +6,30 @@ const mongoose = require('mongoose')
 const { createApp } = require('../server')
 const { User } = require('../models')
 const directory = require('../institutions')
-const { getFeed } = require('../openings')
+const { listing } = require('../openings')
+const { post } = require('../scripts/sync')
 test('Normal portal uses real directory, private accounts and separate external logs', async (t) => {
   const name = 'skillbridge_check_' + randomUUID().replaceAll('-', '')
-  const app = await createApp('mongodb://127.0.0.1:27018/' + name)
+  // Offline, time-relative fixtures ensure the external and direct paths always run.
+  const rows = ['one', 'two'].map((key) =>
+    listing({
+      ...post(
+        'Fixture ' + key,
+        'Software engineer intern',
+        'Delhi',
+        'Remote',
+        'https://jobs.lever.co/example/' + key,
+        new Date().toISOString(),
+        'Use JavaScript and Git.',
+      ),
+      source: 'example',
+      checkedAt: new Date().toISOString(),
+      pageChecked: true,
+    }),
+  )
+  let current = rows
+  const getFeed = () => current
+  const app = await createApp('mongodb://127.0.0.1:27018/' + name, false, { getFeed, revision: () => 1 })
   const server = app.listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(async () => {
@@ -128,9 +148,9 @@ test('Normal portal uses real directory, private accounts and separate external 
   assert.deepEqual(fresh.applications, [])
   assert.deepEqual(fresh.user.skills, [])
   assert.equal(await User.countDocuments(), 1)
-  const p = fresh.posts.find((j) => j.skills.length && j.availability.expiresAt) ||
-    fresh.posts.find((j) => j.skills.length)
-  if (p) {
+  const p = fresh.posts[0]
+  assert.ok(p.skills.length && p.availability.expiresAt)
+  {
     await request('profile', 'PUT', { ...creds, links: [], year: 2029, degree: 'B.Tech', skills: p.skills })
     const updated = await request('dashboard')
     assert.equal(updated.posts.find((j) => j._id === p._id).percent, 100)
@@ -162,48 +182,52 @@ test('Normal portal uses real directory, private accounts and separate external 
   assert.equal((await request('dashboard')).user, null)
   await request('login', 'POST', creds)
   assert.equal((await request('dashboard')).user.name, creds.name)
-  if (p)
-    await t.test('Direct recruiter publishing requires the correct current employer listing', async () => {
-      await request('logout', 'POST')
-      const email = 'recruiter@example.org'
-      await User.create({
-        role: 'recruiter',
-        name: 'Recruiter test',
-        employer: p.company,
-        email,
-        password: await require('bcrypt').hash(creds.password, 10),
-      })
-      await request('login', 'POST', { email, password: creds.password })
-      const draft = {
-        company: 'Incorrect',
-        country: 'Incorrect',
-        title: 'Incorrect',
-        description: 'Test description',
-        mode: 'Remote',
-        deadline: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
-        skills: p.skills,
-      }
-      await request('posts', 'POST', draft, 403)
-      if (!p.availability.expiresAt) {
-        await request('posts', 'POST', { ...draft, sourceKey: p._id }, 403)
-        return
-      }
-      const other = fresh.posts.find((j) => j.company !== p.company)
-      if (other) await request('posts', 'POST', { ...draft, sourceKey: other._id }, 403)
-      const created = await request('posts', 'POST', { ...draft, sourceKey: p._id }, 201)
-      assert.equal(created.title, p.title)
-      assert.equal(created.company, p.company)
-      assert.equal(created.country, p.country)
-      assert.equal(created.location, p.location)
-      assert.equal((await request('dashboard')).posts[0].country, p.country)
-      assert.equal(created.sourceUrl, p.url)
-      await request('logout', 'POST')
-      const board = await request('dashboard')
-      const attached = board.posts.find((j) => j._id === created._id)
-      assert.equal(attached.country, p.country)
-      assert.deepEqual(attached.availability, p.availability)
-      assert.equal(board.posts.filter((j) => j.url === p.url || j.sourceUrl === p.url).length, 1)
-      await request('login', 'POST', creds)
-      await request('posts/' + created._id + '/apply', 'POST', {}, 201)
+  await t.test('Direct recruiter publishing requires the correct current employer listing', async () => {
+    await request('logout', 'POST')
+    const email = 'recruiter@example.org'
+    await User.create({
+      role: 'recruiter',
+      name: 'Recruiter test',
+      employer: p.company,
+      email,
+      password: await require('bcrypt').hash(creds.password, 10),
     })
+    await request('login', 'POST', { email, password: creds.password })
+    const draft = {
+      company: 'Incorrect',
+      country: 'Incorrect',
+      title: 'Incorrect',
+      description: 'Test description',
+      mode: 'Remote',
+      deadline: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+      skills: p.skills,
+    }
+    await request('posts', 'POST', draft, 403)
+    current = rows.map((row) => ({ ...row, availability: { ...row.availability, expiresAt: null } }))
+    await request('posts', 'POST', { ...draft, sourceKey: p._id }, 403)
+    current = rows
+    const other = fresh.posts.find((j) => j.company !== p.company)
+    if (other) await request('posts', 'POST', { ...draft, sourceKey: other._id }, 403)
+    const created = await request('posts', 'POST', { ...draft, sourceKey: p._id }, 201)
+    assert.equal(created.title, p.title)
+    assert.equal(created.company, p.company)
+    assert.equal(created.country, p.country)
+    assert.equal(created.location, p.location)
+    assert.equal((await request('dashboard')).posts[0].country, p.country)
+    assert.equal(created.sourceUrl, p.url)
+    await request('logout', 'POST')
+    const board = await request('dashboard')
+    const attached = board.posts.find((j) => j._id === created._id)
+    assert.equal(attached.country, p.country)
+    assert.deepEqual(attached.availability, p.availability)
+    assert.equal(board.posts.filter((j) => j.url === p.url || j.sourceUrl === p.url).length, 1)
+    await request('login', 'POST', creds)
+    const apply = 'posts/' + created._id + '/apply'
+    current = []
+    await request(apply, 'POST', {}, 409)
+    current = rows
+    await request(apply, 'POST', {}, 201)
+    await request(apply, 'POST', {}, 409)
+    assert.equal((await request('dashboard')).applications[0].status, 'Applied')
+  })
 })

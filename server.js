@@ -1,5 +1,5 @@
 const exam = require('./assessment')
-require('dotenv').config({ quiet: true })
+if (process.env.NODE_ENV !== 'production') require('dotenv').config({ quiet: true })
 const express = require('express')
 const session = require('express-session')
 const MongoStore = require('connect-mongo')
@@ -22,7 +22,8 @@ const {
 } = require('./models')
 
 const directory = require('./institutions')
-const { getFeed, schedule, revision } = require('./openings')
+const localFeed = require('./openings')
+const { configuration, productionTransport } = require('./deployment')
 function college(value) {
   const label = directory.byCode(value) || value
   check(directory.valid(label), 'Choose your institution from the search results.')
@@ -87,7 +88,7 @@ function posting(b) {
     skills: list(b.skills, 1),
   }
 }
-function linkedPosting(b, user, existing) {
+function linkedPosting(b, user, getFeed, existing) {
   const role = getFeed().find(
     (j) =>
       j.availability.expiresAt &&
@@ -182,26 +183,46 @@ async function report(college) {
     gaps: [...gaps].map(([skill, set]) => ({ skill, count: set.size })).sort((a, b) => b.count - a.count),
   }
 }
-async function createApp(uri = process.env.MONGODB_URI, demo = false) {
+async function createApp(uri = process.env.MONGODB_URI, demo = false, feed) {
+  const options = configuration(process.env, uri, demo)
+  const { production, publicOnly } = options
+  if (demo && !/^mongodb:\/\/(?:127\.0\.0\.1|localhost):\d+\/skillbridge_(?:demo|test_[a-z0-9]+)$/.test(uri))
+    throw Error('Demo requires an isolated local database.')
   const secret = process.env.SESSION_SECRET
-  check(
-    secret?.length >= 32,
-    'Use a session secret of at least 32 characters. Run npm run setup for local defaults.',
-  )
-  await connect(uri)
   const app = express()
-  const production = process.env.NODE_ENV === 'production'
-  const isolated = /^skillbridge_(demo|test_[a-z0-9]+)$/.test(mongoose.connection.name)
-  if (demo && (!isolated || production)) throw Error('Use a dedicated demo database.')
-  if (!demo && (isolated || (await User.exists({ email: /@skillbridge\.test$/i }))))
-    throw Error('Choose a clean MONGODB_URI without demo data. See README.')
-  const cookieName = demo ? 'sb.demo' : 'sb.live'
-  if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1)
+  const hosted = production || publicOnly
+  const sources = feed || (hosted ? localFeed.runtimeFeed(options.profile) : localFeed)
+  const { getFeed, revision } = sources
+  app.locals.startFeed = () => {
+    if (demo || process.env.AUTO_SYNC !== 'true') return
+    return hosted ? sources.start() : localFeed.schedule()
+  }
+  app.locals.binding = { host: options.host, port: options.port }
+  if (options.proxy) app.set('trust proxy', 1)
+  app.disable('x-powered-by')
   app.use(
     helmet({
       contentSecurityPolicy: { directives: { 'upgrade-insecure-requests': production ? [] : null } },
     }),
   )
+  // Render's health probe can arrive before the external refresh completes.
+  app.get('/healthz', (req, res) => {
+    const ready = publicOnly || mongoose.connection.readyState === 1
+    res
+      .status(ready ? 200 : 503)
+      .set('Cache-Control', 'no-store')
+      .json({ ok: ready })
+  })
+  if (production) app.use(productionTransport(options))
+  app.get('/readyz', (req, res) => {
+    const ready =
+      (publicOnly || mongoose.connection.readyState === 1) &&
+      (demo || getFeed().some((p) => p.availability.expiresAt && p.type === 'Internship'))
+    res
+      .status(ready ? 200 : 503)
+      .set('Cache-Control', 'no-store')
+      .json({ ready })
+  })
   app.use(express.static(path.join(__dirname, 'public')))
   app.get('/icons.js', (req, res) =>
     res.sendFile(path.join(__dirname, 'node_modules/lucide/dist/umd/lucide.min.js')),
@@ -216,9 +237,72 @@ async function createApp(uri = process.env.MONGODB_URI, demo = false) {
   )
   const api = express.Router()
   app.use('/api', api)
-  api.get('/feed-revision', (req, res) =>
-    res.set('Cache-Control', 'no-store').json({ revision: demo ? 0 : revision() }),
+  api.use((req, res, next) => {
+    res.set('Cache-Control', 'no-store')
+    next()
+  })
+  if (production)
+    api.use(
+      rateLimit({
+        windowMs: 60000,
+        limit: 180,
+        standardHeaders: 'draft-7',
+        legacyHeaders: false,
+        message: { error: 'Too many requests. Please try again in a minute.' },
+      }),
+    )
+  api.get('/feed-revision', (req, res) => res.json({ revision: demo ? 0 : revision() }))
+  api.get('/institutions', (req, res) =>
+    res.json(
+      req.query.details === '1'
+        ? directory.page(req.query.q, Number(req.query.offset), req.query.browse === '1', req.query.group)
+        : directory.search(req.query.q),
+    ),
   )
+  function dashboard(user) {
+    return {
+      user,
+      skills,
+      types,
+      modes,
+      institutionCount: directory.count,
+      institutionGroups: directory.groups,
+      transitions,
+      demo,
+      publicOnly,
+      feedState: sources.state?.(),
+      serverTime: Date.now(),
+    }
+  }
+  if (publicOnly) {
+    // No session middleware, database connection, profile or application writes.
+    api.get('/dashboard', (req, res) =>
+      res.json({
+        ...dashboard(null),
+        revision: revision(),
+        applications: [],
+        resources: require('./lessons'),
+        posts: getFeed().map((p) => visiblePost(p)),
+      }),
+    )
+    api.use((req, res) =>
+      res.status(404).json({ error: 'This service only supports browsing and external applications.' }),
+    )
+    app.use(handleError)
+    return app
+  }
+
+  await connect(uri)
+  const isolated = /^skillbridge_(demo|test_[a-z0-9]+)$/.test(mongoose.connection.name)
+  if (demo && (!isolated || production)) throw Error('Use a dedicated demo database.')
+  if (
+    !demo &&
+    (isolated ||
+      (await User.exists({ email: /@skillbridge\.test$/i })) ||
+      (production && (await Post.exists({ sourceKey: { $exists: false } }))))
+  )
+    throw Error('Choose a clean MONGODB_URI without demo data. See README.')
+  const cookieName = demo ? 'sb.demo' : production ? '__Host-sb.live' : 'sb.live'
   const store = MongoStore.create({ mongoUrl: uri, collectionName: 'sessions' })
   app.locals.store = store
   api.use(
@@ -233,7 +317,6 @@ async function createApp(uri = process.env.MONGODB_URI, demo = false) {
     }),
   )
   api.use(async (req, res, next) => {
-    res.set('Cache-Control', 'no-store')
     if (req.method !== 'GET') {
       check(req.is('application/json') && req.get('X-SkillBridge') === '1', 'Invalid request.', 403)
       check(req.body && typeof req.body === 'object', 'Expected JSON.')
@@ -259,7 +342,12 @@ async function createApp(uri = process.env.MONGODB_URI, demo = false) {
       res.json({ role: user.role })
     })
   }
-  api.post('/register', authLimit, async (req, res) => {
+  const registrationLimit = rateLimit({
+    windowMs: 900000,
+    limit: 12,
+    message: { error: 'Too many registrations. Try again later.' },
+  })
+  api.post('/register', registrationLimit, authLimit, async (req, res) => {
     const b = req.body
     check(!b.role || b.role === 'student', 'Only students can register.', 403)
     const email = emailAddress(b)
@@ -299,26 +387,10 @@ async function createApp(uri = process.env.MONGODB_URI, demo = false) {
         .json(err ? { error: 'Sign out failed.' } : { ok: true }),
     ),
   )
-  api.get('/institutions', (req, res) =>
-    res.json(
-      req.query.details === '1'
-        ? directory.page(req.query.q, Number(req.query.offset), req.query.browse === '1', req.query.group)
-        : directory.search(req.query.q),
-    ),
-  )
   api.get('/dashboard', async (req, res) => {
     const user = req.user || null
     if (user?.college) user.institution = directory.details(user.college)
-    const data = {
-      user,
-      skills,
-      types,
-      modes,
-      institutionCount: directory.count,
-      institutionGroups: directory.groups,
-      transitions,
-      demo,
-    }
+    const data = dashboard(user)
     if (user?.role === 'officer') return res.json({ ...data, report: await report(user.college) })
     data.resources = await Resource.find().sort({ createdAt: -1 }).lean()
     if (!demo) data.resources.push(...require('./lessons'))
@@ -376,7 +448,7 @@ async function createApp(uri = process.env.MONGODB_URI, demo = false) {
   api.post('/posts', recruiter, async (req, res) =>
     res.status(201).json(
       await Post.create({
-        ...(demo ? posting(req.body) : linkedPosting(req.body, req.user)),
+        ...(demo ? posting(req.body) : linkedPosting(req.body, req.user, getFeed)),
         owner: req.user._id,
       }),
     ),
@@ -386,7 +458,7 @@ async function createApp(uri = process.env.MONGODB_URI, demo = false) {
     check(!p.closed, 'This posting is closed.', 409)
     const updated = await Post.findOneAndUpdate(
       { _id: p._id, closed: false },
-      { $set: demo ? posting(req.body) : linkedPosting(req.body, req.user, p) },
+      { $set: demo ? posting(req.body) : linkedPosting(req.body, req.user, getFeed, p) },
       { returnDocument: 'after' },
     )
     check(updated, 'Posting is closed.', 409)
@@ -471,33 +543,39 @@ async function createApp(uri = process.env.MONGODB_URI, demo = false) {
     res.json(await report(req.user.college))
   })
   api.use((req, res) => res.status(404).json({ error: 'Endpoint not found.' }))
-  app.use((err, req, res, next) => {
-    if (err.code === 11000)
-      return res.status(409).json({
-        error: err.keyPattern?.sourceKey
-          ? 'This employer opening is already attached.'
-          : err.keyPattern?.email
-            ? 'Email already registered.'
-            : 'You have already applied to this opportunity.',
-      })
-    if (err.http) return res.status(err.http).json({ error: err.message })
-    if (err.status === 400 || err.status === 413 || err.name === 'CastError')
-      return res.status(400).json({ error: 'Invalid request data.' })
-    console.error(err)
-    res.status(500).json({ error: 'Unable to process the request. Please try again.' })
-  })
+  app.use(handleError)
   return app
+}
+function handleError(err, req, res, next) {
+  if (err.code === 11000)
+    return res.status(409).json({
+      error: err.keyPattern?.sourceKey
+        ? 'This employer opening is already attached.'
+        : err.keyPattern?.email
+          ? 'Email already registered.'
+          : 'You have already applied to this opportunity.',
+    })
+  if (err.http) return res.status(err.http).json({ error: err.message })
+  if (err.status === 400 || err.status === 413 || err.name === 'CastError')
+    return res.status(400).json({ error: 'Invalid request data.' })
+  console.error('Request failed', err.name)
+  res.status(500).json({ error: 'Unable to process the request. Please try again.' })
 }
 if (require.main === module)
   createApp()
     .then((app) => {
-      if (process.env.AUTO_SYNC === 'true') schedule()
-      const port = Number(process.env.PORT || 3000),
-        host = process.env.HOST || '127.0.0.1'
-      app.listen(port, host, () => console.log('SkillBridge listening on http://' + host + ':' + port))
+      const { port, host } = app.locals.binding
+      app.listen(port, host, () => {
+        console.log('SkillBridge listening on port', port)
+        app.locals.startFeed()
+      })
     })
     .catch((e) => {
-      console.error(e.message)
+      console.error(
+        process.env.NODE_ENV === 'production'
+          ? 'Startup failed. Check production settings and database access.'
+          : e.message,
+      )
       process.exit(1)
     })
 module.exports = { createApp }

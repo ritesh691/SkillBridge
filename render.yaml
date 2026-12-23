@@ -1,0 +1,26 @@
+# Optional template for a single stateless, external-application pilot.
+services:
+  - type: web
+    name: skillbridge
+    runtime: node
+    plan: free
+    branch: main
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24.18.1"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: "0.0.0.0"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: PUBLIC_LISTINGS_ONLY
+        value: "true"
+      - key: AUTO_SYNC
+        value: "true"
+      - key: SYNC_PROFILE
+        value: pilot

@@ -2,6 +2,10 @@
 
 SkillBridge is a local academia–industry portal inspired by SIH26044. The normal app starts signed out with a clean database. Select **Register** to create a student account, find your institution by name, abbreviation, district, available PIN or AISHE code, select a search result, then complete your skills profile. Guest browsing shows no sample identity or fabricated scores.
 
+## Hosting a public pilot
+
+See [the deployment guide](DEPLOYMENT.md) and [Render configuration](render.yaml). The public-only pilot fetches fresh internship links at startup. Students apply on the original employer or AICTE site. It disables SkillBridge accounts, database writes and local application tracking. The following local instructions run the full app. The fictional demo is separate.
+
 ## Run locally
 
 Use Node.js 24 LTS with npm. Open two terminals **in the SkillBridge folder** containing package.json. These commands work in PowerShell. On macOS or Linux use `npm` instead of `npm.cmd`.
@@ -32,9 +36,11 @@ Open [SkillBridge](http://127.0.0.1:3000). On later starts, just run `npm.cmd ru
 | Variable | Purpose |
 | --- | --- |
 | HOST, PORT | Defaults to 127.0.0.1 and 3000 |
-| MONGODB_URI | MongoDB database used by the app and seed command |
+| MONGODB_URI | Database for the full app. Seeding targets the separate local demo database only. |
 | SESSION_SECRET | At least 32 characters. The setup script generates a random value. |
-| AUTO_SYNC | When true, the running server checks hourly and refreshes the public feed after 12 hours. Internet access is required for updates. |
+| PUBLIC_LISTINGS_ONLY | Set true for an external-only directory without sessions or MongoDB. Requires AUTO_SYNC=true. |
+| SYNC_PROFILE | Hosted feed selection of pilot or full. See DEPLOYMENT.md. |
+| AUTO_SYNC | When true, the local full server checks hourly and refreshes the public feed after 12 hours. Internet access is required for updates. |
 | NODE_ENV | Set to production only behind HTTPS. Production uses Secure cookies and disables demo mode. |
 | TRUST_PROXY | Set to 1 only behind one trusted reverse proxy that controls forwarded headers |
 
@@ -65,6 +71,8 @@ Select **Remote** or search for **remote jobs**, **WFH** or **work from home**. 
 Recruiters can search by job location in **Postings**, **Applicants** and the **New posting** selector for their approved employer. The applicant filter uses the job location, not the student's residential address. Live imports currently cover India. Each importer selects Indian openings, so SkillBridge can display India even when the listing only includes a city. Employer application forms are operated separately.
 
 ## Public listing checks
+
+The file-based refresh and 24-hour fallback below describe the full local app. Hosted modes use an in-memory feed with a stricter 12-hour cutoff. See [hosting behavior](DEPLOYMENT.md).
 
 ### Seats and source status
 

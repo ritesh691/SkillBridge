@@ -240,7 +240,7 @@ async function checkedBatch(pool, items, read) {
   if (failed) console.warn('Skipped unavailable source pages', failed, stopped ? '(rate limited)' : '')
   return result
 }
-async function internships({ get, pool, post, exclude = () => {} }) {
+async function internships({ get, pool, post, exclude = () => {}, limit = Infinity }) {
   const rows = []
   for (let page = 1; page <= 30; page++) {
     const data = await get(catalogue + '?page=' + page + '&pageSize=50')
@@ -252,7 +252,18 @@ async function internships({ get, pool, post, exclude = () => {} }) {
     if (page >= data.totalPages) break
     await pause()
   }
-  return checkedBatch(pool, portalCandidates(rows), async (j) => {
+  // Apply the same catalogue-wide bulk checks before bounding detail requests.
+  const eligible = portalCandidates(rows)
+  const companies = new Set()
+  const first = [],
+    rest = []
+  for (const job of eligible) {
+    if (companies.has(job.companyId)) rest.push(job)
+    else first.push(job)
+    companies.add(job.companyId)
+  }
+  const candidates = limit === Infinity ? eligible : first.concat(rest).slice(0, limit)
+  return checkedBatch(pool, candidates, async (j) => {
     const { item } = await get(catalogue + '/' + j.id)
     const entry = portalPost(j, item, post)
     const confirmed = entry && confirm(entry, await html(entry.url))
