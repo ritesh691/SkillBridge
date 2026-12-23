@@ -20,10 +20,9 @@ npm.cmd run db
 
 Wait for `Local MongoDB listening`. Leave this terminal running. The database helper launches a real MongoDB 8.0.12 process on 127.0.0.1 port 27018 and keeps WiredTiger data under .data/db between runs. A fresh copy downloads the MongoDB archive from MongoDB on first use. The Windows download can be about 749 MB. Set `MONGOMS_SYSTEM_BINARY` in .env to an existing mongod executable to skip the download. The prepared workspace already has a local binary configured. The source ZIP excludes binaries, dependencies, secrets and database contents.
 
-**Terminal 2** starts the normal portal. The optional sync refreshes public listings from employer boards and AICTE.
+**Terminal 2** starts the normal portal. With the default settings, Explore reads the same external roles as the [public SkillBridge dashboard](https://skillbridge-ritesh691.onrender.com/?view=dashboard).
 
 ```powershell
-npm.cmd run sync
 npm.cmd start
 ```
 
@@ -40,7 +39,8 @@ Open [SkillBridge](http://127.0.0.1:3000). On later starts, just run `npm.cmd ru
 | SESSION_SECRET | At least 32 characters. The setup script generates a random value. |
 | PUBLIC_LISTINGS_ONLY | Set true for an external-only directory without sessions or MongoDB. Requires AUTO_SYNC=true. |
 | SYNC_PROFILE | Hosted feed selection of pilot or full. See DEPLOYMENT.md. |
-| AUTO_SYNC | When true, the local full server checks hourly and refreshes the public feed after 12 hours. Internet access is required for updates. |
+| AUTO_SYNC | Keep true for the shared feed. The desktop server checks the public revision before returning listings. |
+| DESKTOP_FEED | Default shared. Set to local to run independent source checks and use data/openings.json. This setting has no effect on production or demo servers. |
 | NODE_ENV | Set to production only behind HTTPS. Production uses Secure cookies and disables demo mode. |
 | TRUST_PROXY | Set to 1 only behind one trusted reverse proxy that controls forwarded headers |
 
@@ -72,7 +72,9 @@ Recruiters can search by job location in **Postings**, **Applicants** and the **
 
 ## Public listing checks
 
-The file-based refresh and 24-hour fallback below describe the full local app. Hosted modes use an in-memory feed with a stricter 12-hour cutoff. See [hosting behavior](DEPLOYMENT.md).
+The desktop server makes anonymous HTTPS reads of the public dashboard and its revision. It sends no local account data. It keeps the original check times and removes expired records. If the site cannot be reached it clears the shared list until a successful retry. Compare Explore with the same filters on both screens after the refresh finishes. Local match scores, campus actions, history and private accounts stay local.
+
+The file-based refresh and 24-hour fallback below apply only to independent desktop mode (`DESKTOP_FEED=local`). Hosted and shared feeds keep a 12-hour cutoff. See [hosting behavior](DEPLOYMENT.md).
 
 ### Seats and source status
 

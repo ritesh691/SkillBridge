@@ -191,10 +191,13 @@ async function createApp(uri = process.env.MONGODB_URI, demo = false, feed) {
   const secret = process.env.SESSION_SECRET
   const app = express()
   const hosted = production || publicOnly
-  const sources = feed || (hosted ? localFeed.runtimeFeed(options.profile) : localFeed)
+  const shared = !hosted && !demo && process.env.AUTO_SYNC === 'true' && process.env.DESKTOP_FEED !== 'local'
+  const sources = feed || (hosted ? localFeed.runtimeFeed(options.profile) :
+    shared ? localFeed.desktopFeed() : localFeed)
   const { getFeed, revision } = sources
   app.locals.startFeed = () => {
     if (demo || process.env.AUTO_SYNC !== 'true') return
+    if (sources.ensure) return sources.ensure()
     return hosted ? sources.start() : localFeed.schedule()
   }
   app.locals.binding = { host: options.host, port: options.port }
@@ -214,7 +217,8 @@ async function createApp(uri = process.env.MONGODB_URI, demo = false, feed) {
       .json({ ok: ready })
   })
   if (production) app.use(productionTransport(options))
-  app.get('/readyz', (req, res) => {
+  app.get('/readyz', async (req, res) => {
+    await sources.ensure?.()
     const ready =
       (publicOnly || mongoose.connection.readyState === 1) &&
       (demo || getFeed().some((p) => p.availability.expiresAt && p.type === 'Internship'))
@@ -251,7 +255,10 @@ async function createApp(uri = process.env.MONGODB_URI, demo = false, feed) {
         message: { error: 'Too many requests. Please try again in a minute.' },
       }),
     )
-  api.get('/feed-revision', (req, res) => res.json({ revision: demo ? 0 : revision() }))
+  api.get('/feed-revision', async (req, res) => {
+    await sources.ensure?.()
+    res.json({ revision: demo ? 0 : revision() })
+  })
   api.get('/institutions', (req, res) =>
     res.json(
       req.query.details === '1'
@@ -388,6 +395,7 @@ async function createApp(uri = process.env.MONGODB_URI, demo = false, feed) {
     ),
   )
   api.get('/dashboard', async (req, res) => {
+    await sources.ensure?.()
     const user = req.user || null
     if (user?.college) user.institution = directory.details(user.college)
     const data = dashboard(user)
@@ -445,7 +453,11 @@ async function createApp(uri = process.env.MONGODB_URI, demo = false, feed) {
   })
   exam.registerAssessment(api, student, check)
   await exam.watchDeadlines()
-  api.post('/posts', recruiter, async (req, res) =>
+  async function checkFeed(req, res, next) {
+    await sources.ensure?.()
+    next()
+  }
+  api.post('/posts', recruiter, checkFeed, async (req, res) =>
     res.status(201).json(
       await Post.create({
         ...(demo ? posting(req.body) : linkedPosting(req.body, req.user, getFeed)),
@@ -453,7 +465,7 @@ async function createApp(uri = process.env.MONGODB_URI, demo = false, feed) {
       }),
     ),
   )
-  api.put('/posts/:id', recruiter, async (req, res) => {
+  api.put('/posts/:id', recruiter, checkFeed, async (req, res) => {
     const p = await owned(req)
     check(!p.closed, 'This posting is closed.', 409)
     const updated = await Post.findOneAndUpdate(
@@ -481,7 +493,7 @@ async function createApp(uri = process.env.MONGODB_URI, demo = false, feed) {
       }),
     )
   })
-  api.put('/external/:key/save', student, async (req, res) => {
+  api.put('/external/:key/save', student, checkFeed, async (req, res) => {
     const key = req.params.key
     check(!demo && getFeed().some((p) => p._id === key), 'Listing is no longer available.', 404)
     await User.updateOne(
@@ -490,7 +502,7 @@ async function createApp(uri = process.env.MONGODB_URI, demo = false, feed) {
     )
     res.json({ ok: true })
   })
-  api.post('/external/:key/log', student, async (req, res) => {
+  api.post('/external/:key/log', student, checkFeed, async (req, res) => {
     const post = !demo && getFeed().find((p) => p._id === req.params.key)
     check(post, 'Listing is no longer available.', 404)
     const { title, company, url, _id: key } = post
@@ -513,7 +525,7 @@ async function createApp(uri = process.env.MONGODB_URI, demo = false, feed) {
     )
     res.json({ ok: true })
   })
-  api.post('/posts/:id/apply', student, async (req, res) => {
+  api.post('/posts/:id/apply', student, checkFeed, async (req, res) => {
     const p = await Post.findById(req.params.id)
     check(p, 'Posting not found.', 404)
     check(!p.closed && p.deadline >= new Date(), 'Applications are closed.', 409)

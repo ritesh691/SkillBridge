@@ -138,4 +138,70 @@ function runtimeFeed(profile, read) {
     start,
   }
 }
-module.exports = { getFeed, schedule, listing, revision, runtimeFeed }
+
+// Only read public listings. Never forward local request parameters, sessions or profiles.
+function desktopFeed(request = fetch) {
+  const origin = 'https://skillbridge-ritesh691.onrender.com/api/'
+  let rows = []
+  let version = -1
+  let state = 'starting'
+  let pending
+  async function read(route) {
+    const response = await request(origin + route, {
+      redirect: 'error',
+      credentials: 'omit',
+      signal: AbortSignal.timeout(15000),
+    })
+    if (!response.ok) throw Error('Public feed unavailable')
+    return response.json()
+  }
+  function fromPublic(p, now) {
+    const a = p.availability
+    if (!p.listed || !isFresh(p, now) || !Array.isArray(p.skills) || a?.url !== p.url ||
+        !(Date.parse(a.expiresAt) > now)) return
+    const portal = new URL(p.url).hostname === 'internship.aicte-india.org'
+    if (portal ? a.evidence !== 'portal' || a.status !== 'open' :
+        a.evidence !== 'page' || a.status !== 'unknown' || a.checkedAt !== p.checkedAt) return
+    const { _id, company, title, location, country, mode, url, createdAt, deadline, type, skills,
+      description, source, checkedAt, pageChecked, portalVerified, startDate } = p
+    const row = { _id, company, title, location, country, mode, url, createdAt, deadline, type, skills,
+      description, source, checkedAt, pageChecked, portalVerified, startDate }
+    if (portal) row.portalCheck = {
+      id: new URL(url).pathname.split('/').pop(),
+      isOpen: true, checkedAt: a.checkedAt, openings: a.advertisedOpenings,
+    }
+    // Apply the original check time, deadline and 12-hour limit again locally.
+    const post = listing(row, now)
+    if (post?.availability.expiresAt === a.expiresAt) return post
+  }
+  function current() {
+    const now = Date.now()
+    return rows.filter(p => Date.parse(p.availability.expiresAt) > now)
+  }
+  async function update() {
+    try {
+      if (version > 0 && (await read('feed-revision')).revision === version &&
+          current().length === rows.length) return
+      const data = await read('dashboard')
+      if (data.publicOnly !== true || data.demo !== false || data.user !== null ||
+          !Number.isSafeInteger(data.revision) || data.revision <= 0 ||
+          !['starting', 'checking', 'ready', 'unavailable'].includes(data.feedState) ||
+          !Array.isArray(data.posts)) throw Error('Unexpected feed')
+      const now = Date.now()
+      rows = ['checking', 'ready'].includes(data.feedState)
+        ? data.posts.map(p => fromPublic(p, now)).filter(Boolean) : []
+      version = data.revision
+      state = data.feedState
+    } catch {
+      rows = []
+      version = -1
+      state = 'unavailable'
+    }
+  }
+  function ensure() {
+    if (!pending) pending = update().finally(() => { pending = undefined })
+    return pending
+  }
+  return { getFeed: current, revision: () => version, state: () => state, ensure }
+}
+module.exports = { getFeed, schedule, listing, revision, runtimeFeed, desktopFeed }

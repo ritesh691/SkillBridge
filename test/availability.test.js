@@ -4,7 +4,7 @@ const vm = require('node:vm')
 const fs = require('node:fs')
 const path = require('node:path')
 const os = require('node:os')
-const { listing } = require('../openings')
+const { listing, desktopFeed } = require('../openings')
 const { post, sync } = require('../scripts/sync')
 const { portalPost, confirm, internships } = require('../scripts/partners')
 const { isRolePage } = require('../verify')
@@ -48,6 +48,59 @@ const employer = {
   source: 'example',
 }
 const now = Date.parse(record.checkedAt)
+test('Desktop mirrors public revisions, Remote filters and source timestamps without forwarding account data', async () => {
+  const posts = [record, employer].map(row => ({ ...listing(row), listed: true }))
+  const data = { publicOnly: true, demo: false, user: null, feedState: 'checking', revision: 1, posts }
+  let downloads = 0
+  const calls = []
+  const feed = desktopFeed(async (url, options) => {
+    calls.push([url, options.credentials, options.redirect, options.headers, options.body])
+    if (url.endsWith('/feed-revision')) return Response.json({ revision: data.revision })
+    downloads++
+    return Response.json(data)
+  })
+  await Promise.all([feed.ensure(), feed.ensure()])
+  await feed.ensure()
+  assert.equal(downloads, 1)
+  assert.deepEqual(calls, ['dashboard', 'feed-revision'].map(route =>
+    ['https://skillbridge-ritesh691.onrender.com/api/' + route, 'omit', 'error', undefined, undefined]))
+  assert.deepEqual(feed.getFeed().filter(p => p.mode === 'Remote').map(p => p._id), posts.map(p => p._id))
+  assert.deepEqual(feed.getFeed().map(p => p.availability), posts.map(p => p.availability))
+  data.revision++
+  data.posts = [posts[1]]
+  data.feedState = 'ready'
+  await feed.ensure()
+  assert.equal(feed.revision(), 2)
+  assert.equal(downloads, 2)
+  assert.deepEqual(feed.getFeed().map(p => p._id), [posts[1]._id])
+  data.revision++
+  data.demo = true
+  await feed.ensure()
+  assert.deepEqual(feed.getFeed(), [])
+  assert.equal(feed.state(), 'unavailable')
+})
+test('Desktop rejects tampering and clears results on outage, then recovers from the public source', async () => {
+  const valid = { ...listing(record), listed: true }
+  const data = { publicOnly: true, demo: false, user: null, revision: 3, feedState: 'ready',
+    posts: [valid, { ...valid, url: 'https://untrusted.example/job' },
+      { ...valid, availability: { ...valid.availability, expiresAt: day(-1) } },
+      { ...valid, availability: { ...valid.availability, status: 'unknown' } }] }
+  let offline = false
+  const feed = desktopFeed(async () => {
+    if (offline) throw Error('Network failure')
+    return Response.json(data)
+  })
+  await feed.ensure()
+  assert.equal(feed.getFeed().length, 1)
+  offline = true
+  await feed.ensure()
+  assert.deepEqual(feed.getFeed(), [])
+  assert.equal(feed.state(), 'unavailable')
+  offline = false
+  await feed.ensure()
+  assert.equal(feed.getFeed().length, 1)
+  assert.equal(feed.revision(), 3)
+})
 test('Only matching portal catalogue, detail and page evidence produce advertised counts', () => {
   const out = listing(record, now)
   assert.equal(out.portalCheck, undefined)
