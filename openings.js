@@ -182,7 +182,7 @@ function desktopFeed(request = fetch) {
     try {
       if (version > 0 && (await read('feed-revision')).revision === version &&
           current().length === rows.length) return
-      const data = await read('dashboard')
+      const data = await read('public-feed')
       if (data.publicOnly !== true || data.demo !== false || data.user !== null ||
           !Number.isSafeInteger(data.revision) || data.revision <= 0 ||
           !['starting', 'checking', 'ready', 'unavailable'].includes(data.feedState) ||

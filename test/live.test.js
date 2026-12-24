@@ -154,6 +154,12 @@ test('Normal portal uses real directory, private accounts and separate external 
     await request('profile', 'PUT', { ...creds, links: [], year: 2029, degree: 'B.Tech', skills: p.skills })
     const updated = await request('dashboard')
     assert.equal(updated.posts.find((j) => j._id === p._id).percent, 100)
+    const safe = await request('public-feed')
+    assert.equal(safe.user, null)
+    assert.equal(safe.publicOnly, true)
+    assert.equal(safe.applications, undefined)
+    assert.deepEqual(safe.posts.map(j => j._id), rows.map(j => j._id))
+    assert.ok(safe.posts.every(j => j.url && j.percent === undefined && j.missing === undefined))
     const route = 'external/' + p._id
     await request(route + '/save', 'PUT', { saved: true })
     await request(route + '/log', 'POST')

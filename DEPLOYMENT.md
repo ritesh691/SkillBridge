@@ -4,13 +4,13 @@
 
 The supplied Render settings start a small public directory. Students can search, compare, look up a college, read source information and follow an application link without creating a SkillBridge account. They complete the application on AICTE or the employer's site. An external site can require its own login, location, eligibility checks or documents. A click does not prove receipt.
 
-In this mode there are no SkillBridge profiles, portfolios, sessions, tracking, assessments, campus applications or staff endpoints. The server does not connect to MongoDB. Searches of the institution directory reach the service. Consider hosting access logs and retention before inviting visitors. Do not invite students to submit personal details to this pilot.
+In this mode there are no SkillBridge profiles, portfolios, sessions, server-side tracking, assessments, campus applications or staff endpoints. The server does not connect to MongoDB. Searches of the institution directory reach the service. Consider hosting access logs and retention before inviting visitors. Do not invite students to submit personal details to this pilot.
 
 ## Free public pilot on Render
 
 [Render Free](https://render.com/docs/free) is intended for trials. It can sleep after 15 idle minutes and lose local files. A cold visit can take about a minute to wake the service, followed by source checks. Free hours, traffic and build limits apply. High outbound traffic can lead to suspension. Choose paid always-on hosting with monitoring and appropriate support for ongoing student use.
 
-1. Review the local changes and the source terms for the intended use. Check the diff for secrets and student records. Keep local databases, private keys and .env files out of Git. Have the owner commit and push the reviewed code to the deployment branch. The existing GitHub commit lacks the deployment changes.
+1. Review the local changes and the source terms for the intended use. Check the diff for secrets and student records. Keep local databases, private keys and .env files out of Git. Have the owner commit and push the reviewed code to the deployment branch.
 2. In [Render Web Services](https://render.com/docs/web-services) choose **New → Web Service → Public Git Repository**. For a public repo enter [the repository URL](https://github.com/ritesh691/SkillBridge). Use the repo root containing package.json and the updated main branch. A public repository URL supports manual deployments without granting access to a GitHub account. If private, arrange owner-approved access first.
 3. Choose an available service name, **Node**, **Free**, build command `npm ci --omit=dev`, start command `npm start` and health check path `/healthz`. Disable automatic deployments. Enter the environment below. Render provides PORT. Use [render.yaml](render.yaml) as a configuration reference or as an alternative Blueprint if the owner chooses to authorize that integration. Manual setup does not import the file.
 4. After the owner initiates deployment, copy the exact HTTPS URL Render assigns. No subdomain is reserved by the project. Check it in a signed-out browser before sharing. A static GitHub Pages deployment cannot run this Express API.
@@ -36,7 +36,11 @@ No Mongo URI, session key or other secret is required for this route. Never run 
 - While awake the server checks every 15 minutes whether it needs to refresh. It discards evidence after 12 hours or earlier at a known deadline. A completed failed refresh clears unconfirmed records. An empty feed retries on the next interval. There is no background refresh while asleep. Each instance maintains its own feed. Browser refresh reads the current feed. The public service never trusts the checked-in JSON as a fallback.
 - A page check or an Apply button cannot establish a remaining seat count. AICTE's advertised openings and last checked status can change between checks. If all sources fail, the page provides a direct AICTE catalogue link.
 
-## Optional full service with accounts
+### Browser preferences
+
+In public-only mode, visitors can select skills, see estimated overlap and learning suggestions, save listings and record external applications in the browser. These records are self-reported and visible to anyone using that browser profile. Clearing site data removes them. They are never uploaded into an account. The desktop feed reads only the anonymous `/api/public-feed` endpoint, including when hosted accounts are enabled.
+
+## Full service with accounts
 
 Keep the public pilot until the owner is ready to handle student records. For a full deployment use a single always-on Node service behind HTTPS, PUBLIC_LISTINGS_ONLY=false, AUTO_SYNC=true and the desired SYNC_PROFILE. Set PUBLIC_ORIGIN to the exact HTTPS origin without a path or trailing slash. The Render service URL is a fallback. For a custom domain, direct all users to the configured origin. There is no production demo mode.
 

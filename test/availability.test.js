@@ -9,6 +9,33 @@ const { post, sync } = require('../scripts/sync')
 const { portalPost, confirm, internships } = require('../scripts/partners')
 const { isRolePage } = require('../verify')
 const hour = 3600000
+test('Guest matches and application notes stay local and reject outdated listings', () => {
+  const code = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8')
+  const store = new Map()
+  const row = {...listing(employer), listed: true, skills: ['JavaScript','Node.js','MongoDB','Git']}
+  const D = {posts: [row], skills: row.skills}
+  const context = {
+    D, filter: {}, findPost: id => id === row._id ? row : null,
+    dialog: {close() {}}, render() {}, go() {}, toast() {}, checkNow: Date.now,
+    localStorage: {getItem: k => store.get(k), setItem: (k,v) => store.set(k,v)},
+  }
+  const ui = vm.runInNewContext(code.slice(code.indexOf('const browserKey'), code.indexOf('const savedByUser')) +
+    ';({browserAction,browserPreferences})', context)
+  const prefs = () => ui.browserPreferences(D.skills)
+  ui.browserAction('skills', '', row.skills.slice(0,3))
+  assert.equal(row.percent,75)
+  assert.deepEqual([...row.missing], ['Git'])
+  ui.browserAction('save', row._id)
+  assert.deepEqual([...prefs().externalSaved], [row._id])
+  ui.browserAction('log', row._id)
+  ui.browserAction('log', row._id)
+  assert.equal(prefs().externalLog.length,1)
+  assert.equal(prefs().externalLog[0].status,undefined)
+  ui.browserAction('removeLog', row._id)
+  D.checksOutdated = true
+  assert.throws(() => ui.browserAction('log', row._id), /Refresh/)
+  assert.equal(prefs().externalLog.length,0)
+})
 const day = (n) => new Date(Date.now() + n * 24 * hour).toISOString().slice(0, 10)
 const item = {
   id: '1-INTERNSHIP_123abc',
@@ -62,7 +89,7 @@ test('Desktop mirrors public revisions, Remote filters and source timestamps wit
   await Promise.all([feed.ensure(), feed.ensure()])
   await feed.ensure()
   assert.equal(downloads, 1)
-  assert.deepEqual(calls, ['dashboard', 'feed-revision'].map(route =>
+  assert.deepEqual(calls, ['public-feed', 'feed-revision'].map(route =>
     ['https://skillbridge-ritesh691.onrender.com/api/' + route, 'omit', 'error', undefined, undefined]))
   assert.deepEqual(feed.getFeed().filter(p => p.mode === 'Remote').map(p => p._id), posts.map(p => p._id))
   assert.deepEqual(feed.getFeed().map(p => p.availability), posts.map(p => p.availability))

@@ -210,6 +210,65 @@ document.addEventListener('click', (e) => {
     lookup(input, 0, true)
   } else lookup(input, Number(button.dataset.moreSchools), school.dataset.browse === 'true')
 })
+// Public visitors can compare and record external roles without a server account.
+// Only read links and role details from the current source-checked dashboard.
+const browserKey = 'skillbridge.public.v1'
+function browserPreferences(catalogue) {
+  let data
+  try {
+    data = JSON.parse(localStorage.getItem(browserKey))
+  } catch {}
+  const valid = key => typeof key === 'string' && /^ext-[a-f0-9]{24}$/.test(key)
+  const entries = key => Array.isArray(data?.[key]) ? data[key] : []
+  return {
+    skills: catalogue.filter(s => entries('skills').includes(s)),
+    externalSaved: [...new Set(entries('externalSaved').filter(valid))],
+    externalLog: entries('externalLog').filter(x => valid(x?.key) && Number.isFinite(Date.parse(x.at))
+      && typeof x.title === 'string' && typeof x.company === 'string')
+      .map(({key, title, company, at}) => ({key, title, company, at})),
+  }
+}
+function browserMatches(posts, skills) {
+  for (const p of posts) {
+    delete p.percent
+    delete p.matched
+    delete p.missing
+    if (!skills.length || !p.skills.length) continue
+    p.matched = p.skills.filter(s => skills.includes(s))
+    p.missing = p.skills.filter(s => !skills.includes(s))
+    p.percent = Math.round(p.matched.length * 100 / p.skills.length)
+  }
+}
+function browserAction(action, id, skills) {
+  const next = browserPreferences(D.skills)
+  const p = findPost(id)
+  if (action === 'skills') {
+    next.skills = D.skills.filter(s => skills.includes(s))
+    filter.sort = next.skills.length ? 'Best match' : 'Featured'
+  } else if (action === 'removeLog') {
+    next.externalLog = next.externalLog.filter(x => x.key !== id)
+  } else if (action === 'save') {
+    next.externalSaved = next.externalSaved.includes(id)
+      ? next.externalSaved.filter(key => key !== id) : [...next.externalSaved, id]
+  } else if (action === 'log') {
+    if (!p?.url || !p.listed || D.checksOutdated || !(Date.parse(p.availability?.expiresAt) > checkNow()))
+      throw Error('Refresh the listings before recording this application.')
+    if (!next.externalLog.some(x => x.key === id))
+      next.externalLog.push({key: id, title: p.title, company: p.company, at: new Date().toISOString()})
+  } else return
+  try {
+    localStorage.setItem(browserKey, JSON.stringify(next))
+  } catch {
+    throw Error('Unable to save on this browser. Check your storage settings.')
+  }
+  U = next
+  browserMatches(D.posts, U.skills)
+  dialog.close()
+  if (action === 'log') go('applications')
+  else render(true)
+  toast(action === 'removeLog' || (action === 'save' && !next.externalSaved.includes(id))
+    ? 'Removed from this browser' : 'Saved in this browser only')
+}
 const savedByUser = (p) => (p.url ? U?.externalSaved?.includes(p._id) : U?.saved?.includes(p._id))
 const externalLink = (p, label) =>
   `<a class="primary external" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ${ic('external-link')}</a>`
@@ -336,7 +395,7 @@ function auth(register = false) {
     register ? 'Create student account' : 'Sign in to SkillBridge',
     form(
       register ? 'register' : 'login',
-      (register ? field('name', 'Full name') + institutionField() : '') +
+      (register ? '<p>Your profile and assessment are saved to your account. Applying through SkillBridge shares your details with the posting recruiter. External sites handle their own applications.</p>' + field('name', 'Full name') + institutionField() : '') +
         field('email', 'Email', '', 'email', 'autocomplete="email"') +
         field(
           'password',
@@ -352,7 +411,7 @@ function auth(register = false) {
   )
 }
 function usesDashboard() {
-  return (!U || U.role === 'student') && new URLSearchParams(location.search).get('view') !== 'classic'
+  return (D.publicOnly || !U || U.role === 'student') && new URLSearchParams(location.search).get('view') !== 'classic'
 }
 function header() {
   const nav =
@@ -370,7 +429,6 @@ function header() {
             ['saved', 'bookmark', 'Saved'],
             ['learning', 'book-open', 'Build Skills'],
           ]
-  if (D.publicOnly) nav.splice(1, 2)
   page = location.hash.slice(1) || nav[0][0]
   if (
     !nav.some(([p]) => p === page) &&
@@ -379,7 +437,7 @@ function header() {
     page = nav[0][0]
   dashboardMode = usesDashboard()
   document.body.classList.toggle('dashboardMode', dashboardMode)
-  if (dashboardMode && U)
+  if (dashboardMode && U?.role === 'student')
     nav.push(['assessment', 'clipboard-check', 'Assessment'], ['profile', 'user-round', 'My profile'])
   if (page !== 'explore' || comparisonOwner !== U?._id) comparison = null
   comparisonOwner = U?._id
@@ -387,7 +445,8 @@ function header() {
   $('#bar').innerHTML = `<a class="brand" href="#${nav[0][0]}"><img src="/logo.svg" alt="">SkillBridge</a>
   <nav aria-label="Main navigation">${nav.map(([p, i, label]) => `<a href="#${p}" ${p === page ? 'aria-current="page"' : ''}>${ic(i)}${label}${dashboardMode && U && p === 'saved' ? `<span class="navTotal">${D.posts.filter(savedByUser).length}</span>` : ''}</a>`).join('')}</nav>
   <div class="actions">${
-    U
+    D.publicOnly ? btn('browser-skills', ic('list-checks') + (U.skills.length ? ' My skills (' + U.skills.length + ')' : ' Add my skills'), 'primary')
+    : U
       ? btn(
           'account',
           `<span class="avatar">${esc(
@@ -399,9 +458,7 @@ function header() {
           )}</span><span class="who">${esc(U.name)}<small>${U.role === 'officer' ? 'Placement officer' : U.role}</small></span>${ic('chevron-down')}`,
           'account',
         )
-      : D.publicOnly
-        ? ''
-        : btn('login', 'Sign in', 'plain') + btn('register', 'Register ' + ic('arrow-up-right'), 'primary')
+      : btn('login', 'Sign in', 'plain') + btn('register', 'Register ' + ic('arrow-up-right'), 'primary')
   }</div>`
   $('#demoFlag').hidden = !D.demo
   document.title =
@@ -430,7 +487,6 @@ const score = (p) =>
 const tags = (p) =>
   `<div class="tags">${p.skills.map((s) => (p.matched?.includes(s) ? `<span class="good" title="Matched">${ic('check')}${s}</span>` : p.missing ? `<span class="gap" title="Missing">${ic('plus')}${s}</span>` : `<span>${s}</span>`)).join('')}</div>`
 function saveControl(p) {
-  if (D.publicOnly) return ''
   const saved = savedByUser(p)
   return `<button type="button" class="icon ${saved ? 'marked' : ''}" data-act="save" data-id="${p._id}" aria-label="${saved ? 'Unsave' : 'Save'} ${esc(p.title)}" aria-pressed="${!!saved}">${ic('bookmark')}</button>`
 }
@@ -653,7 +709,7 @@ function jobContent(id, inline = false) {
         ? `<div class="between"><strong>${p.url ? 'Estimated overlap' : 'Your match'}</strong>${score(p)}</div>
     <div>Matched · ${p.matched.join(', ') || 'None'}<br>Missing · ${p.missing.join(', ') || 'None'}</div>`
         : D.publicOnly
-          ? ''
+          ? btn('browser-skills', 'Add skills to see your match', 'soft')
           : btn(
               U ? 'edit-profile' : 'login',
               U ? 'Add skills to see your match' : 'Sign in for your match',
@@ -662,9 +718,7 @@ function jobContent(id, inline = false) {
     }
     <p>${p.url ? 'Tags come from keywords and may include optional skills. Check the original listing for requirements.' : 'Based on self-reported profile skills. You can apply with a partial match.'}</p>`
     : ''
-  const track = D.publicOnly
-    ? ''
-    : U
+  const track = U
       ? tracked
         ? '<p>Recorded in My applications.</p>'
         : btn(
@@ -778,7 +832,7 @@ function externalHistory() {
     .reverse()
     .map(
       (p) => `<article class="panel stack"><div class="between">${jobName(p)}${badge('Self-reported')}</div>
-  <p>Recorded on ${shownDate(p.at)} · Check your status with the employer.</p><div class="between foot">${btn('employer', destination(p), 'primary', p.key)}${btn('removeLog', 'Remove record', 'link', p.key)}</div></article>`,
+  <p>Recorded on ${shownDate(p.at)} · Check your status with the employer.</p><div class="between foot">${findPost(p.key) || p.url ? btn('employer', destination(findPost(p.key) || p), 'primary', p.key) : '<span>Listing unavailable</span>'}${btn('removeLog', 'Remove record', 'link', p.key)}</div></article>`,
     )
     .join('')
 }
@@ -1432,7 +1486,7 @@ function skillMetric(label, value, detail, formula) {
     <p>${detail}</p><small>${formula}</small></article>`
 }
 function skillInsights(post) {
-  const s = buildSkillsMetrics(post, U.assessment, D.resources)
+  const s = buildSkillsMetrics(post, U.assessment || [], D.resources)
   const overlap = post?.url
   const matched = post?.matched || []
   return `<div class="skillMetrics">
@@ -1446,7 +1500,8 @@ function skillInsights(post) {
         ? 'Matched profile skills / listing skill tags. Tags may be optional.'
         : 'Matched self-reported skills / required skills. Not a hiring prediction.',
     )}
-    ${skillMetric(
+    ${D.publicOnly ? `<article class="panel skillMetric"><h3>My skills</h3><strong>${U.skills.length}</strong>
+      <p>Selected in this browser</p><small>Update your skills to compare different roles.</small></article>` : skillMetric(
       'Latest assessment score',
       U.assessmentScore ? U.assessmentScore.marks * 2 : null,
       U.assessmentScore ? scoreText(U.assessmentScore) : 'Take the assessment to see your score.',
@@ -1486,7 +1541,7 @@ function skillInsights(post) {
 }
 function learning() {
   const catalogue = `<section class="stack"><h2>Resource catalogue</h2>${D.resources.map(lesson).join('') || empty('No resources available')}</section>`
-  if (U?.role !== 'student') {
+  if (!D.publicOnly && U?.role !== 'student') {
     main.innerHTML =
       heading(
         U ? 'Learning resources' : 'Build Skills',
@@ -1505,7 +1560,7 @@ function learning() {
   const chosen = roles.find((p) => p._id === focusSkillRole) || roles[0]
   main.innerHTML = `<div class="stack skillPage">
     <section class="panel skillHero"><div><p class="skillLabel">Student learning dashboard</p><h1>Build Skills</h1><p>Choose an opportunity, see what you already bring, and find a resource for your next skill.</p></div>
-    <div class="actions">${btn('edit-profile', 'Edit profile skills', 'soft')}${assessmentLink()}</div></section>
+    <div class="actions">${btn(D.publicOnly ? 'browser-skills' : 'edit-profile', 'Edit profile skills', 'soft')}${D.publicOnly ? '' : assessmentLink()}</div></section>
     ${
       roles.length
         ? `<label class="skillRole panel">Focus opportunity<select id="focusSkillRole" aria-controls="skillInsights">${roles.map((p) => `<option value="${esc(p._id)}"${p === chosen ? ' selected' : ''}>${esc(`${p.title} / ${p.company}${p.url ? ' (employer listing)' : ''}`)}</option>`).join('')}</select></label>`
@@ -1521,7 +1576,8 @@ function render(keepLimit = false) {
   if (['applications', 'saved'].includes(page)) {
     const saved = page === 'saved'
     main.innerHTML =
-      heading(saved ? 'Saved opportunities' : 'My applications') +
+      heading(saved ? 'Saved opportunities' : 'My applications', D.publicOnly
+        ? 'Stored only in this browser. Anyone using this browser profile can see these records.' : '') +
       '<div class="stack">' +
       (!U
         ? empty(
@@ -1571,7 +1627,8 @@ async function load(message, keepLimit = false) {
     if (request !== dashboardRequest) return
     dashboard.clockOffset = dashboard.serverTime ? dashboard.serverTime - Date.now() : 0
     D = dashboard
-    U = D.user
+    U = D.publicOnly ? browserPreferences(D.skills) : D.user
+    if (D.publicOnly) browserMatches(D.posts, U.skills)
     render(keepLimit)
     syncExamClock(D.exam)
     tickExam()
@@ -1613,6 +1670,11 @@ function restoreExploreLayout() {
 }
 
 async function action(a, id) {
+  if (D.publicOnly && a === 'browser-skills')
+    return modal('My skills', form('browser-skills',
+      '<p>Choose your skills to compare roles, see gaps and find lessons. Skills, bookmarks and application notes stay in this browser and may be visible to others who use it.</p>' +
+      skillPicker(U.skills), 'Update my matches'))
+  if (D.publicOnly && ['save', 'log', 'removeLog'].includes(a)) return browserAction(a, id)
   if (a === 'dismiss') dialog.close()
   if (a === 'login' || a === 'register') auth(a === 'register')
   if (a === 'account')
@@ -1834,6 +1896,7 @@ async function submit(f) {
   const fd = new FormData(f),
     b = Object.fromEntries(fd)
   delete b.collegeSearch
+  if (D.publicOnly && f.id === 'browser-skills') return browserAction('skills', '', fd.getAll('skills'))
   if (f.id === 'filters') {
     readFilters(fd)
     results()
@@ -1941,7 +2004,7 @@ document.addEventListener('change', (e) => {
     readFilters(new FormData($('#filters')))
     results()
   }
-  if (el.id === 'focusSkillRole' && page === 'learning' && U?.role === 'student') {
+  if (el.id === 'focusSkillRole' && page === 'learning' && (D.publicOnly || U?.role === 'student')) {
     focusSkillRole = el.value
     const post = findPost(focusSkillRole)
     if (discoverable(post) && Number.isFinite(post.percent)) {

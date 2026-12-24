@@ -204,6 +204,9 @@ test('Public pilot serves static assets and external applications without accoun
   assert.equal(data.posts.length, 1)
   assert.equal(data.posts[0].url, row.url)
   assert.equal(data.posts[0].availability.status, 'unknown')
+  const publicFeed = await request('/api/public-feed')
+  assert.equal(publicFeed.headers.get('set-cookie'), null)
+  assert.deepEqual((await publicFeed.json()).posts, data.posts)
   for (const path of [
     '/api/register',
     '/api/login',

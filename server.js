@@ -259,6 +259,16 @@ async function createApp(uri = process.env.MONGODB_URI, demo = false, feed) {
     await sources.ensure?.()
     res.json({ revision: demo ? 0 : revision() })
   })
+  // Desktop must keep working after account mode is enabled. This endpoint
+  // precedes session handling and never includes user or campus records.
+  if (!demo) api.get('/public-feed', async (req, res) => {
+    await sources.ensure?.()
+    res.json({
+      publicOnly: true, demo: false, user: null, revision: revision(),
+      feedState: sources.state?.() || 'ready',
+      posts: getFeed().filter(p => p.url && p.availability?.expiresAt).map(p => visiblePost(p)),
+    })
+  })
   api.get('/institutions', (req, res) =>
     res.json(
       req.query.details === '1'
